@@ -13,7 +13,8 @@ La sesión A hace las escenas de la intro y de los finales en Three.js (rama `hi
 | Al llegar a un final | La escena del final (no hay escena para «Pedir ayuda»). | Después de la escena: el acta de la noche, los créditos y la escena de la fotocopiadora. |
 
 - No se agregó una pantalla extra entre «Jugar solo» y la escena: serían dos pantallas seguidas antes de jugar, y unas 20 pruebas e2e esperan que «Jugar solo» arranque directo.
-- **Pendiente, de una línea:** hoy el acta del final hace que La Voz diga la línea del final. Si la escena de A ya la dijo, sonaría dos veces. Quien llegue segundo a `main` pone en `PantallaFinal.tsx` la condición «no decirla si `escenaTerminada.value?.id === final.value`» (el signal es de A). La voz se queda para cuando no hubo escena: «Pedir ayuda» o si la escena no cargó.
+- **La voz no suena dos veces (hecho):** el PR de A llegó primero a `main`, así que este PR trae `main` y pone la línea acordada en `PantallaFinal.tsx`: si la escena de este final ya se vio (`escenaTerminada` de A), el acta no repite la línea de La Voz; el texto se sigue viendo. Sin escena («Pedir ayuda», o si no cargó), la dice el acta.
+- **Queda para después, opcional:** las tarjetas de las escenas de A (`src/ui/escenas/Tarjetas.tsx`) dibujan su propia foto de la feria. Se podrían cambiar por `FotoFeria`, pero tienen su propio estilo y sus pruebas: no se tocaron aquí.
 
 ## 1 · La intro: el menú es la carátula del caso
 

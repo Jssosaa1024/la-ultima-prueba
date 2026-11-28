@@ -15,6 +15,7 @@ import {
   reloj,
   totalSellos,
 } from '../../signals/partida';
+import { escenaTerminada } from '../../signals/escena';
 import { enviar } from '../../signals/puente';
 import { mostrarLinea, ocultarLinea } from '../../signals/voz';
 import { formatoReloj } from '../hud/formato';
@@ -152,8 +153,11 @@ function Resumen({
   const id = final.value ?? 'tiempo_cumplido';
   const texto = FINALES_TEXTO[id];
   const voz = GUION.find((l) => l.final === id);
-  // La Voz dice la línea de este final mientras se ve el resumen (T42b).
-  const idVoz = voz?.id ?? null;
+  // La Voz dice la línea de este final mientras se ve el resumen (T42b), salvo que la escena
+  // de este final ya la haya dicho (Historia A y C): así no suena dos veces. Sin escena («Pedir
+  // ayuda», o si no cargó), la dice aquí. El texto se ve abajo igual.
+  const yaDicha = escenaTerminada.value?.id === id;
+  const idVoz = yaDicha ? null : (voz?.id ?? null);
   useEffect(() => {
     if (!idVoz) return;
     mostrarLinea(idVoz);
