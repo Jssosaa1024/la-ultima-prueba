@@ -19,7 +19,11 @@ export type ModoAnalitica = (typeof MODOS_ANALITICA)[number];
 
 export const SALAS_ANALITICA = ['s1', 's2', 's3', 's4', 's5'] as const;
 
-/** Rangos de duración de la partida, en minutos de reloj activo (el reloj es de 40). */
+/**
+ * Rangos de duración de la partida, en minutos de reloj activo. El reloj es de 40 en solitario
+ * y de 25, 20 o 15 en grupo (según cuántos empiezan): un grupo cae en los tres primeros rangos.
+ * Los rangos no cambian porque la función SQL tiene la misma lista.
+ */
 export const RANGOS_DURACION = ['0-10', '10-20', '20-30', '30-40'] as const;
 export type RangoDuracion = (typeof RANGOS_DURACION)[number];
 

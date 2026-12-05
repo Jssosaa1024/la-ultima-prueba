@@ -12,6 +12,7 @@ import { enviar } from '../../signals/puente';
 import Sello from '../tema/Sello';
 import ListasApariencia, { primeroLibre } from './ListasApariencia';
 import { COLOR, NOMBRE_ALIAS } from './nombres';
+import { textoTiempoGrupo } from './textos';
 import '../botones.css';
 import './coop.css';
 
@@ -214,6 +215,7 @@ export default function SalaDeEspera({ alSalir }: { alSalir: () => void }) {
           ? 'Esperando a que se una alguien más…'
           : `${listos} de ${conectados} listos`}
       </p>
+      <p class="menu-nota coop-tiempo">{textoTiempoGrupo(conectados)}</p>
       <div class="menu-acciones">
         {c.soyAnfitrion ? (
           <button

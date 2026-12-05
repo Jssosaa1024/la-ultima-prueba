@@ -1,4 +1,11 @@
 import { salaPorId } from '../../content/salas';
+import {
+  BORRADO_MIN,
+  duracionParaJugadores,
+  horaDeLaNoche,
+  inicioDeLaNoche,
+  MINUTOS_POR_JUGADORES,
+} from '../../game/reloj';
 import type { Frase, JugadorCoop, VotoCoop } from '../../signals/coop';
 import { formatoReloj } from '../hud/formato';
 import { NOMBRE_ALIAS } from './nombres';
@@ -7,6 +14,23 @@ import { NOMBRE_ALIAS } from './nombres';
  * Textos del cooperativo en partida (T85, T87). Por la red solo llegan ids; las frases se
  * arman aquí con el contenido del bundle.
  */
+
+/**
+ * Sala de espera (correcciones del 5 de diciembre de 2026): cuánto tiempo tendrá el grupo si
+ * empieza con los que están conectados ahora. El tiempo se fija al tocar «Iniciar».
+ */
+export function textoTiempoGrupo(conectados: number): string {
+  if (conectados < 2) {
+    const m = MINUTOS_POR_JUGADORES;
+    return `En grupo hay menos tiempo: ${m[2]} minutos con 2 jugadores, ${m[3]} con 3 y ${m[4]} con 4.`;
+  }
+  const n = Math.min(4, conectados);
+  const duracion = duracionParaJugadores(n);
+  const minutos = Math.round(duracion / 60_000);
+  const entran = horaDeLaNoche(inicioDeLaNoche(duracion));
+  const borra = horaDeLaNoche(BORRADO_MIN);
+  return `Si empiezan ${n}, tendrán ${minutos} minutos: entran a las ${entran} y el archivo se borra a las ${borra}.`;
+}
 
 /** Alias de un jugador para mostrar: «Búho», o «tú» si es este navegador. */
 export function aliasDe(jugadores: readonly JugadorCoop[], jugador: string): string {

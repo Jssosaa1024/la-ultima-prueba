@@ -2,7 +2,7 @@ import { effect } from '@preact/signals';
 import { rangoDuracion, salaCorta, type ModoAnalitica } from '../game/analitica';
 import { crearContador, type Contar } from '../net/analitica';
 import { coop } from './coop';
-import { DURACION_MS, fase, modo, reloj, restanteEn, sellos } from './partida';
+import { duracion, fase, modo, reloj, restanteEn, sellos } from './partida';
 
 /**
  * Analítica sin cookies ni datos personales (T98): mira las señales de la partida y cuenta
@@ -57,7 +57,7 @@ export function iniciarAnalitica(opciones: OpcionesAnalitica = {}): () => void {
         contados = new Set(base);
         const m = modoActual();
         const restante = restanteEn(reloj.peek(), ahora());
-        if (m && base.length === 0 && restante > DURACION_MS - MARGEN_NUEVA_MS) {
+        if (m && base.length === 0 && restante > duracion.peek() - MARGEN_NUEVA_MS) {
           contar({ evento: 'partida_iniciada', modo: m, detalle: '' });
         }
       });
@@ -77,7 +77,7 @@ export function iniciarAnalitica(opciones: OpcionesAnalitica = {}): () => void {
       enPartida = false;
       contados = null;
       const m = modoActual();
-      const jugado = DURACION_MS - restanteEn(reloj.peek(), ahora());
+      const jugado = duracion.peek() - restanteEn(reloj.peek(), ahora());
       if (m) contar({ evento: 'partida_terminada', modo: m, detalle: rangoDuracion(jugado) });
       return;
     }
