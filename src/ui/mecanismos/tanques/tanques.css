@@ -104,7 +104,9 @@
 .graficador-numero,
 .graficador-rotulo {
   fill: var(--tema-tinta-suave);
-  font-size: 9px;
+  /* En unidades del viewBox: va a la par con LETRA de diseno-graficador.ts. En la columna más
+     angosta (740×360) se ve a 14 px o más. */
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -145,7 +147,7 @@
   opacity: 0.35;
 }
 
-.marca-ayer rect {
+.marca-ayer {
   fill: #6c2a8c;
 }
 
@@ -208,14 +210,13 @@
     white-space: nowrap;
   }
 
-  /* Números del graficador más grandes: a lo ancho de la columna se ven a 14 px o más. */
-  .dialogo-fondo-franja .graficador-numero,
-  .dialogo-fondo-franja .graficador-rotulo {
-    font-size: 20px;
+  /* Durante la corrida el panel sigue a la vista (correcciones del 5 dic): el reloj dice cuánto
+     va. Sin corrida, la duración ya está en el enunciado. */
+  .dialogo-fondo-franja .corrida-reloj {
+    margin: 4px 0 0;
   }
 
-  /* Durante la corrida el panel está recogido: el reloj se oye y se ve en la campana 3D. */
-  .dialogo-fondo-franja .corrida-reloj {
+  .dialogo-fondo-franja .corrida-reloj-quieto {
     display: none;
   }
 }

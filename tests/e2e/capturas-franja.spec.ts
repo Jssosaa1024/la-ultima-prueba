@@ -14,6 +14,8 @@ import { caminarHasta } from './maquinas';
 // Correcciones del 25 nov (sesión C): el panel de cada máquina en el celular más bajo que
 // tenemos en cuenta, 740×360 en horizontal. Deja una captura por sala y mide cuánto se
 // desplaza el panel y cuánto del ancho tapa.
+// Correcciones del 5 dic (sesión C): el texto ya no se recorta. Si no cabe, la columna se
+// desplaza con una barra fina a la vista, y los botones de arriba y de abajo siempre se ven.
 
 test.slow();
 test.use({
@@ -98,6 +100,26 @@ const MAQUINAS: readonly Maquina[] = [
   },
 ];
 
+/**
+ * Lo que se le pide a la columna: el enunciado completo, los botones de la cabecera y del pie a
+ * la vista y, si el cuerpo se desplaza, la barra fina.
+ */
+async function columnaSana(panel: Locator, que: string): Promise<void> {
+  const medida = await medir(panel);
+  console.log(`${que}: ${JSON.stringify(medida)}`);
+  const situacion = panel.locator('.mecanismo-situacion').filter({ visible: true });
+  if ((await situacion.count()) > 0) {
+    const recortada = await situacion.evaluate((p) => p.scrollHeight > p.clientHeight + 1);
+    expect(recortada, `${que}: el enunciado se recorta`).toBe(false);
+  }
+  await expect(panel.getByText(/más ▾/)).toHaveCount(0);
+  for (const boton of await panel.locator('.dialogo-cabecera button, .dialogo-pie button').all()) {
+    await expect(boton, `${que}: botón fuera de la pantalla`).toBeInViewport({ ratio: 1 });
+  }
+  if (medida.desborde > 1) await expect(panel.locator('.dialogo-barra-pulgar')).toBeVisible();
+  else await expect(panel.locator('.dialogo-barra')).toHaveCount(0);
+}
+
 /** Cuánto del ancho tapa el panel y cuánto se desplaza su cuerpo. */
 async function medir(panel: Locator): Promise<{ ancho: number; alto: number; desborde: number }> {
   return panel.evaluate((d) => {
@@ -136,11 +158,10 @@ for (const m of MAQUINAS) {
     // Que termine de entrar deslizándose.
     await page.waitForTimeout(600);
     const medida = await medir(panel);
-    console.log(`${m.nombre ?? m.sala}: ${JSON.stringify(medida)}`);
     await page.screenshot({ path: info.outputPath(`${m.nombre ?? m.sala}.png`) });
-    // Una columna a la derecha de no más del 35 % del ancho, sin desplazarse.
+    // Una columna a la derecha de no más del 35 % del ancho.
     expect(medida.ancho, 'ancho del panel (%)').toBeLessThanOrEqual(35);
-    expect(medida.desborde, 'lo que se desplaza el panel (px)').toBeLessThanOrEqual(1);
+    await columnaSana(panel, m.nombre ?? m.sala);
 
     // «Ver» recoge los controles a una pestaña y la pestaña los devuelve.
     await panel.getByRole('button', { name: 'Ver la máquina' }).click();
@@ -151,44 +172,45 @@ for (const m of MAQUINAS) {
     await pestana.click();
     await expect(panel).toBeVisible();
 
-    // Una pista ofrecida: al abrirla, la pista queda a la vista y la columna no se desplaza.
+    // Una pista ofrecida: al abrirla, la pista queda a la vista.
     if (m.pistas) {
       await panel.getByRole('button', { name: 'Pista nueva' }).click();
       await expect(panel.locator('.pistas-pista').first()).toBeInViewport();
-      const conPista = await medir(panel);
-      console.log(`${m.nombre ?? m.sala} con la pista: ${JSON.stringify(conPista)}`);
       await page.screenshot({ path: info.outputPath(`${m.nombre ?? m.sala}-pista.png`) });
-      expect(conPista.desborde, 'lo que se desplaza con la pista (px)').toBeLessThanOrEqual(1);
+      await columnaSana(panel, `${m.nombre ?? m.sala} con la pista`);
       await panel.getByRole('button', { name: 'Volver a la máquina' }).click();
     }
 
-    // Los tanques: la gráfica se abre en la misma columna, también sin desplazarse.
+    // Los tanques: la gráfica se abre en la misma columna.
     const grafica = panel.getByRole('button', { name: 'Ver la gráfica' });
     if (await grafica.isVisible()) {
       await grafica.click();
-      await expect(panel.locator('.graficador')).toBeVisible();
-      const conGrafica = await medir(panel);
-      console.log(`${m.nombre ?? m.sala} con la gráfica: ${JSON.stringify(conGrafica)}`);
+      await expect(panel.locator('.graficador')).toBeInViewport();
       await page.screenshot({ path: info.outputPath(`${m.nombre ?? m.sala}-grafica.png`) });
-      expect(conGrafica.desborde, 'lo que se desplaza con la gráfica (px)').toBeLessThanOrEqual(1);
+      await columnaSana(panel, `${m.nombre ?? m.sala} con la gráfica`);
       await panel.getByRole('button', { name: 'Volver a la perilla' }).click();
     }
 
-    // Al accionar, el panel se recoge mientras la máquina 3D se mueve y vuelve con lo que pasó.
+    // Al accionar, el panel sigue a la vista mientras la máquina 3D se mueve a su izquierda, y
+    // lo que pasó aparece debajo del enunciado, que no se va (correcciones del 5 dic).
     if (!m.accionar) return;
     await panel.getByRole('button', { name: m.accionar }).click();
-    await expect(panel).toBeHidden();
-    await expect(pestana).toBeVisible();
-    await expect(panel).toBeVisible({ timeout: 40_000 });
-    await expect(
-      panel.locator('.respuesta, .mecanismo-resuelta').filter({ visible: true }).first(),
-    ).toBeVisible();
+    await expect(panel).toBeVisible();
+    await expect(pestana).toHaveCount(0);
+    const respuesta = panel
+      .locator('.respuesta, .mecanismo-resuelta')
+      .filter({ visible: true })
+      .first();
+    await expect(respuesta).toBeVisible({ timeout: 40_000 });
     await page.waitForTimeout(300);
-    const conRespuesta = await medir(panel);
-    console.log(`${m.nombre ?? m.sala} con respuesta: ${JSON.stringify(conRespuesta)}`);
     await page.screenshot({ path: info.outputPath(`${m.nombre ?? m.sala}-respuesta.png`) });
-    expect(conRespuesta.desborde, 'lo que se desplaza con la respuesta (px)').toBeLessThanOrEqual(
-      1,
-    );
+    const situacion = panel.locator('.mecanismo-situacion');
+    await expect(situacion).toBeVisible();
+    const [arribaSituacion, arribaRespuesta] = await Promise.all([
+      situacion.evaluate((e) => e.getBoundingClientRect().top),
+      respuesta.evaluate((e) => e.getBoundingClientRect().top),
+    ]);
+    expect(arribaSituacion, 'el enunciado va encima de la respuesta').toBeLessThan(arribaRespuesta);
+    await columnaSana(panel, `${m.nombre ?? m.sala} con respuesta`);
   });
 }

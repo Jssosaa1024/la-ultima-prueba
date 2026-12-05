@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useRef } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import '../botones.css';
 import '../tema.css';
 import './dialogo.css';
@@ -45,6 +46,57 @@ interface Props {
     alMedir: (derecha: number) => void;
   };
   children: ComponentChildren;
+}
+
+/** Teclas que desplazan la columna en franja, y cuánto (en px; `null`, hasta un extremo). */
+const TECLAS_DESPLAZAR: Readonly<Record<string, (alto: number) => number>> = {
+  ArrowDown: () => 40,
+  ArrowUp: () => -40,
+  PageDown: (alto) => alto * 0.85,
+  PageUp: (alto) => -alto * 0.85,
+  End: () => Number.MAX_SAFE_INTEGER,
+  Home: () => -Number.MAX_SAFE_INTEGER,
+};
+
+/**
+ * La barra fina de la columna en franja (correcciones del 5 dic): dónde va el pulgar y cuánto
+ * mide, en px; `null` si todo cabe. Se mide al desplazar, al cambiar de tamaño y al cambiar el
+ * contenido. Es propia porque en el celular la barra del navegador solo aparece al desplazar.
+ */
+function useBarra(cuerpo: RefObject<HTMLDivElement | null>, activa: boolean) {
+  const [barra, setBarra] = useState<{ arriba: number; alto: number } | null>(null);
+  useEffect(() => {
+    const el = cuerpo.current;
+    if (!activa || !el) return;
+    let cuadro = 0;
+    const medir = (): void => {
+      cuadro = 0;
+      const { scrollHeight: total, clientHeight: visible, scrollTop } = el;
+      if (total <= visible + 1) {
+        setBarra(null);
+        return;
+      }
+      const alto = Math.max(28, Math.round((visible / total) * visible));
+      const arriba = Math.round((scrollTop / (total - visible)) * (visible - alto));
+      setBarra((b) => (b?.alto === alto && b.arriba === arriba ? b : { arriba, alto }));
+    };
+    const pedir = (): void => {
+      if (!cuadro) cuadro = requestAnimationFrame(medir);
+    };
+    medir();
+    el.addEventListener('scroll', pedir, { passive: true });
+    const tamano = new ResizeObserver(pedir);
+    tamano.observe(el);
+    const cambios = new MutationObserver(pedir);
+    cambios.observe(el, { childList: true, subtree: true, characterData: true, attributes: true });
+    return () => {
+      cancelAnimationFrame(cuadro);
+      el.removeEventListener('scroll', pedir);
+      tamano.disconnect();
+      cambios.disconnect();
+    };
+  }, [activa]);
+  return barra;
 }
 
 const ENFOCABLES =
@@ -97,7 +149,9 @@ export default function Dialogo({
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
   const fondo = useRef<HTMLDivElement>(null);
+  const cuerpo = useRef<HTMLDivElement>(null);
   const recogido = franja?.recogido === true;
+  const barra = useBarra(cuerpo, !!franja);
   const alMedir = franja?.alMedir;
 
   useEffect(() => {
@@ -150,6 +204,20 @@ export default function Dialogo({
     if (e.key === 'Escape') {
       e.preventDefault();
       alCerrar();
+      return;
+    }
+    // En franja, flechas, Re Pág/Av Pág, Inicio y Fin desplazan la columna con el foco en el
+    // panel o en un botón (los controles con flechas propias, como un deslizador, las usan).
+    const desplazar = TECLAS_DESPLAZAR[e.key];
+    const destino = e.target as HTMLElement | null;
+    if (
+      franja &&
+      desplazar &&
+      cuerpo.current &&
+      (destino === ref.current || destino?.tagName === 'BUTTON')
+    ) {
+      e.preventDefault();
+      cuerpo.current.scrollBy({ top: desplazar(cuerpo.current.clientHeight) });
       return;
     }
     if (e.key !== 'Tab' || !ref.current) return;
@@ -222,7 +290,23 @@ export default function Dialogo({
             </div>
           )}
         </header>
-        <div class="dialogo-cuerpo">{children}</div>
+        {franja ? (
+          <div class="dialogo-cuerpo-marco">
+            <div ref={cuerpo} class="dialogo-cuerpo">
+              {children}
+            </div>
+            {barra && (
+              <div class="dialogo-barra" aria-hidden="true">
+                <div
+                  class="dialogo-barra-pulgar"
+                  style={{ height: `${barra.alto}px`, transform: `translateY(${barra.arriba}px)` }}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div class="dialogo-cuerpo">{children}</div>
+        )}
         {(!franja || acciones) && (
           <footer class="dialogo-pie">
             {acciones}

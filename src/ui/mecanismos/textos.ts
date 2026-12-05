@@ -45,3 +45,6 @@ export function textoEstacionResuelta(numero: number): string {
 
 export const TEXTO_TERMINADA =
   'Esta máquina ya quedó resuelta: su sello está en el mural de la portería.';
+
+/** Mientras la máquina se mueve tras accionarla (correcciones del 5 dic). */
+export const TEXTO_TRABAJANDO = 'La máquina está trabajando: mírala a la izquierda.';

@@ -9,7 +9,7 @@ import {
   DURACION_APERTURA_S,
 } from '../../src/engine/mecanismos/caja-fuerte';
 import { construirSala } from '../../src/engine/salas/construir';
-import { panel, panelRecogido, reiniciarInterfaz } from '../../src/signals/interfaz';
+import { franja, panel, panelRecogido, reiniciarInterfaz } from '../../src/signals/interfaz';
 import { reiniciarPartida, sellos } from '../../src/signals/partida';
 
 // Hito 1, punto 17: la caja fuerte de la sala 5 se abre en 3D al resolver.
@@ -71,6 +71,17 @@ describe('caja fuerte', () => {
     const caja = animarCajaFuerte(raiz);
     panel.value = 'mecanismo';
     panelRecogido.value = true;
+    sellos.value = ['s5-rectoria'];
+    caja.actualizar(DURACION_APERTURA_S);
+    expect(caja.estado).toBe('caja-abierta');
+    caja.liberar();
+  });
+
+  it('con el panel en franja se abre a la vista, a su izquierda (correcciones del 5 dic)', () => {
+    const raiz = rectoria();
+    const caja = animarCajaFuerte(raiz);
+    panel.value = 'mecanismo';
+    franja.value = { derecha: 0.35 };
     sellos.value = ['s5-rectoria'];
     caja.actualizar(DURACION_APERTURA_S);
     expect(caja.estado).toBe('caja-abierta');

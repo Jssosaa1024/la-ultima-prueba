@@ -14,7 +14,7 @@
 import { effect } from '@preact/signals';
 import { Group, Mesh, MeshLambertMaterial } from 'three';
 import type { Object3D } from 'three';
-import { panel, panelRecogido } from '../../signals/interfaz';
+import { maquinaALaVista } from '../../signals/interfaz';
 import { sellos } from '../../signals/partida';
 import { sonar } from '../audio/eventos';
 import { sinRayo } from './comunes';
@@ -95,8 +95,8 @@ export function animarCajaFuerte(raiz: Object3D): AnimacionSala {
 
   return {
     actualizar(dt) {
-      // Se abre cuando el jugador puede verla: sin panel encima o con el panel recogido.
-      if (!conSello || apertura >= 1 || (panel.peek() !== null && !panelRecogido.peek())) return;
+      // Se abre cuando el jugador puede verla: sin panel encima, con el panel en franja o recogido.
+      if (!conSello || apertura >= 1 || !maquinaALaVista.peek()) return;
       // El cerrojo y la bisagra suenan al empezar a abrirse (T43).
       if (apertura === 0) sonar('caja-fuerte');
       apertura = Math.min(1, apertura + dt / DURACION_APERTURA_S);

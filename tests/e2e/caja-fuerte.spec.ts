@@ -6,7 +6,7 @@ import { continuarEn, tocarObjeto, type Punto3 } from './escena';
 /** La urna, sobre la mesa de la rectoría. */
 const URNA: Punto3 = [-0.6, 0.98, -0.5];
 
-test('al resolver la última etapa de la urna, la caja fuerte se abre con el panel recogido', async ({
+test('al resolver la última etapa de la urna, la caja fuerte se abre con el panel a la vista', async ({
   page,
 }, info) => {
   const conDedo = info.project.use.hasTouch === true;
@@ -23,13 +23,12 @@ test('al resolver la última etapa de la urna, la caja fuerte se abre con el pan
   await page.getByRole('button', { name: /Usar.*Urna/ }).click();
   const panel = page.getByRole('dialog', { name: 'El juego justo de La Voz' });
   await panel.getByRole('button', { name: 'Tirar de la manija' }).click();
-  // Correcciones del 25 nov: el panel se recoge a su pestaña mientras la mano saca las fichas,
-  // y la caja se abre a la vista. Después el panel vuelve con lo que pasó.
-  await expect(panel).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Mostrar los controles' })).toBeVisible();
+  // Correcciones del 5 dic: el panel sigue a la vista en su franja mientras la mano saca las
+  // fichas, y la caja se abre a su izquierda. Al terminar, el panel dice lo que pasó.
+  await expect(panel).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mostrar los controles' })).toHaveCount(0);
   await expect(canvas).toHaveAttribute('data-detalle', 'caja-abierta', { timeout: 20_000 });
-  await expect(panel).toBeVisible({ timeout: 20_000 });
-  await expect(panel).toContainText('Conseguiste el último sello');
+  await expect(panel).toContainText('Conseguiste el último sello', { timeout: 20_000 });
 
   await panel.getByRole('button', { name: 'Volver a la sala' }).click();
   await expect(panel).toHaveCount(0);

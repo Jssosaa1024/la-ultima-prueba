@@ -75,15 +75,14 @@ test('estación 1: una corrida que no llega y otra que sí; al resolverla se vue
   await expect(panel.locator('.tanque')).toHaveCount(1);
   await ponerCaudal(panel, 2);
   await palanca.click();
-  // Correcciones del 25 nov: mientras corre, el panel se recoge a su pestaña y la corrida se ve
-  // en los tanques 3D. La máquina aún no dice nada ni deja mover la perilla.
-  await expect(page.getByRole('button', { name: 'Mostrar los controles' })).toBeVisible();
-  await expect(panel).toBeHidden();
+  // Correcciones del 5 dic: mientras corre, el panel sigue a la vista en su franja y la corrida
+  // se ve en los tanques 3D, a la izquierda. La máquina aún no dice nada ni deja mover la perilla.
   await expect(canvas).toHaveAttribute('data-maquina', 'corriendo');
-  const oculto = page.locator('.dialogo-recogido');
-  await expect(oculto).toContainText('Corriendo:');
-  await expect(oculto.locator('.respuesta')).toHaveCount(0);
-  await expect(oculto.locator('.pasos-boton').last()).toBeDisabled();
+  await expect(panel).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mostrar los controles' })).toHaveCount(0);
+  await expect(panel.locator('.corrida-reloj')).toContainText('Corriendo:');
+  await expect(panel.locator('.respuesta')).toHaveCount(0);
+  await expect(panel.locator('.pasos-boton').last()).toBeDisabled();
   // Al sonar la campana, la máquina muestra lo que pasó, sin decir «incorrecto».
   await expect(respuesta).toContainText('el tanque A estaba en 20 cm', HASTA_LA_CAMPANA);
   await expect(respuesta).toContainText('La línea roja está en 30 cm.');
