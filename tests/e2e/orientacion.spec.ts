@@ -91,7 +91,10 @@ test('en horizontal, los botones de un panel de máquina quedan a la vista', asy
   const rodillo = panel.getByRole('button', { name: '−20 %', exact: true });
   await rodillo.scrollIntoViewIfNeeded();
   await expect(rodillo).toBeInViewport({ ratio: 1 });
-  await expect(panel.locator('.dialogo-titulo')).toBeInViewport({ ratio: 1 });
+  // En franja el título solo lo lee el lector de pantalla (1 px, recortado): lo que tiene que
+  // seguir a la vista es la cabecera, con la sala, la etapa y sus botones.
+  await expect(panel.locator('.dialogo-cabecera')).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole('button', { name: 'Cerrar' })).toBeInViewport({ ratio: 1 });
 });
 
 test('en un PC, una ventana angosta no pide girar nada', async ({ page }, info) => {
