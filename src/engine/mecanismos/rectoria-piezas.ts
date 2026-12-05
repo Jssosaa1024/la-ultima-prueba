@@ -58,8 +58,14 @@ const RADIO_VIDRIO = 0.165;
 const GROSOR_VIDRIO = 0.006;
 /** Alto de la urna de `salas.json`. */
 const ALTO_URNA = 0.45;
-/** Dónde está el fondo de vidrio, sobre la base de la urna: ahí se apoyan las fichas. */
-export const FONDO_URNA = 0.036;
+/** Alto de la base opaca de la urna (metal oscuro), sobre la que se apoya el vidrio. */
+export const TOPE_BASE_URNA = 0.048;
+/**
+ * Dónde está el fondo de vidrio, sobre la base de la urna: ahí se apoyan las fichas. Queda por
+ * encima de la base opaca (correcciones del 5 dic): antes estaba más abajo y la base tapaba la
+ * primera capa de fichas, que solo se veían cuando la mano las sacaba.
+ */
+export const FONDO_URNA = TOPE_BASE_URNA + GROSOR_VIDRIO;
 /** Altura del cielo raso de la rectoría (`alto` en `salas.json`). */
 const TECHO = 3;
 /** Donde termina por abajo la carcasa de la mano, en el mundo. */
@@ -97,9 +103,9 @@ function baseUrna(p: Piezas): void {
       [0, 0],
       [0.183, 0],
       [0.19, 0.007],
-      [0.19, 0.04],
-      [0.182, 0.048],
-      [r, 0.048],
+      [0.19, TOPE_BASE_URNA - 0.008],
+      [0.182, TOPE_BASE_URNA],
+      [r, TOPE_BASE_URNA],
     ],
     C.metalOscuro,
     { lados: 22 },
@@ -122,7 +128,7 @@ function baseUrna(p: Piezas): void {
     const a = (grados * Math.PI) / 180;
     const px = (r + 0.004) * Math.sin(a);
     const pz = (r + 0.004) * Math.cos(a);
-    p.barra([px, 0.048, pz], [px, ALTO_URNA - 0.03, pz], 0.005, C.laton, 6);
+    p.barra([px, TOPE_BASE_URNA, pz], [px, ALTO_URNA - 0.03, pz], 0.005, C.laton, 6);
   }
   // Placa de latón en el frente de la base.
   p.caja([0.11, 0.024, 0.006], C.laton, { pos: [0, 0.024, 0.19], bisel: 0.003 });
