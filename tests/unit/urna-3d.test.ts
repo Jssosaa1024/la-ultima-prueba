@@ -3,13 +3,16 @@ import { CylinderGeometry, Group, InstancedMesh, Mesh, MeshLambertMaterial } fro
 import type { Object3D } from 'three';
 import { animacionDeSala } from '../../src/engine/mecanismos';
 import {
+  ALTO_FICHA,
   alturaDeLaMano,
   animarUrna,
   DURACION_MANO,
   fichasDe,
+  LADO_FICHA,
   posicionDeFicha,
   sacarPareja,
 } from '../../src/engine/mecanismos/urna';
+import { FONDO_URNA, TOPE_BASE_URNA } from '../../src/engine/mecanismos/rectoria-piezas';
 import { franja, panel, panelRecogido, reiniciarInterfaz } from '../../src/signals/interfaz';
 import {
   etapa,
@@ -70,6 +73,18 @@ describe('fichas en la urna', () => {
       expect(p.y).toBeLessThan(0.45);
     }
     expect(vistos.size).toBe(20);
+  });
+
+  // Correcciones del 5 dic: la base opaca tapaba la primera capa y las fichas solo se veían en
+  // la pinza de la mano.
+  it('la primera capa de fichas queda por encima de la base opaca, a la vista', () => {
+    expect(FONDO_URNA).toBeGreaterThan(TOPE_BASE_URNA);
+    // Las fichas se apoyan en el fondo de vidrio (el grupo sube FONDO_URNA − 1 cm).
+    const base = FONDO_URNA - 0.01 + posicionDeFicha(0).y - ALTO_FICHA / 2;
+    expect(base).toBeGreaterThanOrEqual(TOPE_BASE_URNA);
+    // Y caben sin tocarse: cuatro columnas de fichas de 7 cm.
+    expect(LADO_FICHA).toBeGreaterThanOrEqual(0.06);
+    expect(Math.abs(posicionDeFicha(0).x - posicionDeFicha(1).x)).toBeGreaterThan(LADO_FICHA);
   });
 
   it('solo acepta ajustes con la forma de la urna', () => {

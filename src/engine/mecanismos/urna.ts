@@ -18,7 +18,7 @@
  * `animacionDeSala()` (`./index.ts`), igual que las de las otras salas.
  */
 import { effect } from '@preact/signals';
-import { Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial } from 'three';
+import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial } from 'three';
 import type { Material, Object3D } from 'three';
 import { maquinaALaVista } from '../../signals/interfaz';
 import { etapa, maquinaResuelta, mecanismo, resultado } from '../../signals/mecanismo';
@@ -42,19 +42,31 @@ const OBJETO_URNA = 's5-urna';
 /** Máximo de fichas por color que dan los dispensadores (`max_por_color` del puzzle). */
 export const MAX_POR_COLOR = 10;
 
-const COLOR_AZUL = 0x5aa9e6;
-const COLOR_AMARILLA = 0xf1c40f;
+/*
+ * Correcciones del 5 dic: las fichas se distinguen desde el encuadre. Más grandes, de colores
+ * más vivos y con un poco de brillo propio (`emissive`), para que no se apaguen con la luz
+ * tenue de la rectoría ni detrás del vidrio, que ahora es más transparente.
+ */
+const COLOR_AZUL = 0x2f86ff;
+const COLOR_AMARILLA = 0xffcc14;
+/** Brillo propio de las fichas: una parte de su color, sin luces nuevas. */
+const BRILLO_FICHAS = 0.45;
+/** Opacidad del vidrio de la urna. */
+export const OPACIDAD_VIDRIO_URNA = 0.18;
 
 /** Tamaño de una ficha, en metros. */
-const LADO_FICHA = 0.05;
-const ALTO_FICHA = 0.012;
+export const LADO_FICHA = 0.07;
+export const ALTO_FICHA = 0.018;
 /** Separación de las cuatro columnas respecto al eje de la urna. */
-const SEPARACION = 0.045;
+const SEPARACION = 0.05;
 /** Alto de la urna de `salas.json` y altura a la que descansa la mano sobre su borde. */
 const ALTO_URNA = 0.45;
 const ALTURA_REPOSO = ALTO_URNA + 0.35;
-/** La pinza baja hasta las fichas: las que saca aparecen justo encima del montón. */
-const ALTURA_AGARRE = 0.17;
+/**
+ * La pinza baja hasta las fichas: las que saca aparecen justo encima del montón. Con las fichas
+ * más gruesas (correcciones del 5 dic), el montón de 20 sube y la pinza se detiene más arriba.
+ */
+const ALTURA_AGARRE = 0.195;
 
 /** Duración de cada tramo de la mano, en segundos. */
 const T_BAJAR = 0.5;
@@ -148,7 +160,7 @@ export function animarUrna(raiz: Object3D, azar: () => number = Math.random): An
   if (vidrio.isMesh) {
     for (const m of ([] as Material[]).concat(vidrio.material)) {
       m.transparent = true;
-      m.opacity = 0.35;
+      m.opacity = OPACIDAD_VIDRIO_URNA;
       m.depthWrite = false;
     }
   }
@@ -162,12 +174,18 @@ export function animarUrna(raiz: Object3D, azar: () => number = Math.random): An
 
   const azules = new InstancedMesh(
     geometriaFichaAzul(LADO_FICHA, ALTO_FICHA),
-    new MeshLambertMaterial({ color: COLOR_AZUL }),
+    new MeshLambertMaterial({
+      color: COLOR_AZUL,
+      emissive: new Color(COLOR_AZUL).multiplyScalar(BRILLO_FICHAS),
+    }),
     MAX_POR_COLOR,
   );
   const amarillas = new InstancedMesh(
     geometriaFichaAmarilla(LADO_FICHA, ALTO_FICHA),
-    new MeshLambertMaterial({ color: COLOR_AMARILLA }),
+    new MeshLambertMaterial({
+      color: COLOR_AMARILLA,
+      emissive: new Color(COLOR_AMARILLA).multiplyScalar(BRILLO_FICHAS),
+    }),
     MAX_POR_COLOR,
   );
   azules.name = 'fichas-azules';
@@ -182,7 +200,7 @@ export function animarUrna(raiz: Object3D, azar: () => number = Math.random): An
   const brazo = new Mesh(geometriaBrazo(), metal);
   const pinza = new Mesh(geometriaPinza(), metal);
   // Cada ficha sacada tiene las dos formas; se muestra la del color que salió.
-  const sacadas = [-0.045, 0.045].map((x) => {
+  const sacadas = [-0.05, 0.05].map((x) => {
     const redonda = new Mesh(azules.geometry, azules.material);
     const cuadrada = new Mesh(amarillas.geometry, amarillas.material);
     for (const ficha of [redonda, cuadrada]) {
