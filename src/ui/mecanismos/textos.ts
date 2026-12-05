@@ -45,3 +45,11 @@ export function textoEstacionResuelta(numero: number): string {
 
 export const TEXTO_TERMINADA =
   'Esta máquina ya quedó resuelta: su sello está en el mural de la portería.';
+
+/** Mientras la máquina se mueve tras accionarla (correcciones del 5 dic). */
+export const TEXTO_TRABAJANDO = 'La máquina está trabajando: mírala a la izquierda.';
+
+/** Sobre la escena, la primera vez que la máquina queda encuadrada (cámara libre, sesión A). */
+export const TEXTO_ARRASTRA_CAMARA = 'Arrastra para girar la cámara';
+/** El botón que devuelve la cámara girada al encuadre de la máquina. */
+export const TEXTO_VOLVER_ENCUADRE = 'Volver al encuadre';

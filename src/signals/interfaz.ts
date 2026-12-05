@@ -95,10 +95,18 @@ export const resultadoVisto = signal(0);
  */
 export const franja = signal<{ derecha: number }>({ derecha: 0 });
 /**
- * El panel de la máquina está recogido en su pestaña (botón «Ver» o mientras la máquina se
- * mueve): la escena se ve entera. Lo escribe `ui/` y lo lee `engine/` (la mano de la urna).
+ * El panel de la máquina está recogido en su pestaña (botón «Ver»): la escena se ve entera.
+ * Lo escribe `ui/` y lo lee `engine/` (la mano de la urna).
  */
 export const panelRecogido = signal(false);
+/**
+ * El jugador ve la máquina 3D: sin panel, con el panel de la máquina en franja (la máquina se
+ * ve a su izquierda) o recogido en su pestaña. La mano de la urna y la caja fuerte esperan a
+ * esto para moverse (correcciones del 5 dic: el panel ya no se recoge al accionar).
+ */
+export const maquinaALaVista = computed(
+  () => panel.value === null || panelRecogido.value || franja.value.derecha > 0,
+);
 /** Último aviso sin leer. Lo escribe el controlador y lo borra el HUD al rato de mostrarlo. */
 export const aviso = signal<Aviso | null>(null);
 

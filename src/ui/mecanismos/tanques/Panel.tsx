@@ -160,7 +160,7 @@ export default function PanelTanques({
         />
       </div>
 
-      <p class="corrida-reloj">
+      <p class={`corrida-reloj${corrida ? '' : ' corrida-reloj-quieto'}`}>
         {corrida
           ? corriendo
             ? `Corriendo: ${Math.floor(s)} de ${duracion} segundos.`

@@ -20,6 +20,7 @@ import { aliasDe, textoCuenta, textoEsperaD } from '../coop/textos';
 import { anotacionDeEtapa } from '../cuaderno/descubrimientos';
 import Dialogo from '../paneles/Dialogo';
 import { SeccionPistas } from '../pistas/Pistas';
+import AvisoCamara from './marco/AvisoCamara';
 import { msRecogido } from './marco/recoger';
 import type { PropsPanel } from './marco/tipos';
 import { vistaDelPanel } from './marco/vista';
@@ -27,6 +28,7 @@ import { PANELES } from './paneles';
 import {
   TEXTO_ACCIONAR,
   TEXTO_TERMINADA,
+  TEXTO_TRABAJANDO,
   textoEstacionResuelta,
   textoEtapa,
   textoReposo,
@@ -43,21 +45,27 @@ import './mecanismos.css';
  * revisados. Los ajustes viajan por el puente: `ajustar` y `accionar`.
  *
  * En franja (correcciones del 25 nov): en horizontal, los controles van en una columna a la
- * derecha y la máquina 3D se ve a la izquierda. Al accionar, el panel se recoge a una pestaña
- * mientras la máquina se mueve y vuelve con lo que pasó; «Ver» lo recoge cuando el jugador
- * quiera. Las pistas se abren en el mismo lugar, con su botón.
+ * derecha y la máquina 3D se ve a la izquierda. «Ver» recoge el panel a una pestaña cuando el
+ * jugador quiera. Las pistas se abren en el mismo lugar, con su botón.
+ *
+ * Correcciones del 5 dic (sesión C): el texto del ejercicio sale completo (si no cabe, la
+ * columna se desplaza); al accionar, el panel sigue a la vista mientras la máquina se mueve a
+ * la izquierda, y lo que respondió aparece debajo del enunciado cuando termina.
  */
 export default function PanelMecanismo() {
   const [ocupado, setOcupado] = useState(false);
   /** El jugador tocó «Ver»: el panel se recoge hasta que toque la pestaña. */
   const [verEscena, setVerEscena] = useState(false);
-  /** La máquina se mueve tras accionarla: el panel vuelve solo cuando termina. */
+  /**
+   * La máquina se mueve tras accionarla: mientras tanto el panel sigue a la vista, con los
+   * controles quietos, y lo que respondió espera a que termine.
+   */
   const [trabajando, setTrabajando] = useState(false);
   const [esperando, setEsperando] = useState(false);
   const [verPistas, setVerPistas] = useState(false);
   /** Fracción del ancho que tapa la columna (0 en vertical). */
   const [ancho, setAncho] = useState(0);
-  const recogido = verEscena || trabajando;
+  const recogido = verEscena;
 
   // En grupo (T85) solo quien tiene D mueve los controles y propone; nadie mientras se le espera.
   const enGrupo = modo.value === 'cooperativo';
@@ -71,8 +79,8 @@ export default function PanelMecanismo() {
     if (!puzzle) cerrarPanel();
   }, [puzzle]);
 
-  // Cada respuesta nueva a un accionar (palanca, polea, manija) recoge el panel mientras la
-  // máquina 3D se mueve. El resultado que ya estaba al abrir no lo recoge.
+  // Cada respuesta nueva a un accionar (palanca, polea, manija): la máquina 3D se mueve a la
+  // izquierda del panel, que sigue a la vista. El resultado que ya estaba al abrir no cuenta.
   const r = resultado.value;
   const ultimo = useRef(r?.n ?? 0);
   const reloj = useRef<number | undefined>(undefined);
@@ -80,7 +88,7 @@ export default function PanelMecanismo() {
     if (!r || !puzzle || r.n <= ultimo.current || r.puzzle !== puzzle.id) return;
     ultimo.current = r.n;
     if (puzzle.etapas[r.etapa]?.intento.tipo !== 'accionar') return;
-    setVerEscena(false);
+    // «Ver» queda como lo dejó el jugador: si escondió el panel, sigue escondido.
     setVerPistas(false);
     setTrabajando(true);
     setEsperando(true);
@@ -91,7 +99,7 @@ export default function PanelMecanismo() {
     );
   }, [r?.n]);
   useEffect(() => () => window.clearTimeout(reloj.current), []);
-  // Vuelve cuando pasó el tiempo de la animación y el panel de la sala ya no está ocupado.
+  // Termina cuando pasó el tiempo de la animación y el panel de la sala ya no está ocupado.
   useEffect(() => {
     if (trabajando && !esperando && !ocupado) setTrabajando(false);
   }, [trabajando, esperando, ocupado]);
@@ -111,10 +119,7 @@ export default function PanelMecanismo() {
 
   if (!puzzle) return null;
 
-  const volver = (): void => {
-    setVerEscena(false);
-    setTrabajando(false);
-  };
+  const volver = (): void => setVerEscena(false);
   const enFranja = (
     titulo: string,
     antetitulo: { largo: string; corto: string },
@@ -159,9 +164,10 @@ export default function PanelMecanismo() {
             onClick={volver}
           >
             <span aria-hidden="true">◀ </span>
-            {trabajando ? 'Mirando…' : 'Controles'}
+            Controles
           </button>
         ),
+        escena: <AvisoCamara derecha={recogido ? 0 : ancho} />,
       }}
     >
       {cuerpo}
@@ -229,8 +235,6 @@ export default function PanelMecanismo() {
     // propia estación: se vuelve a la sala.
     if (volverALaSala) cerrarPanel();
   };
-  // Lo que respondió la máquina al accionarla reemplaza a la situación, que ya se leyó.
-  const conRespuesta = resuelta || (vista.resultado !== null && regla.tipo === 'accionar');
   const { ofrecidas, vistas } = pistas.value;
   const hayPistas = !resuelta && ofrecidas > 0;
   const hayNueva = vistas < ofrecidas;
@@ -242,8 +246,10 @@ export default function PanelMecanismo() {
     numero: vista.numero,
     estado: vista.estado,
     condiciones: vista.condiciones,
-    resultado: vista.resultado,
-    bloqueado: resuelta || !soyD,
+    // Mientras la máquina se mueve, lo que respondió espera a que termine. Los tanques no: su
+    // corrida arranca con el resultado y la respuesta sale al sonar la campana.
+    resultado: trabajando && !porEstaciones ? null : vista.resultado,
+    bloqueado: resuelta || !soyD || trabajando,
     ajustar: (estado: unknown) => enviar({ t: 'ajustar', estado }),
     ocupar: setOcupado,
   } as PropsPanel<Mecanismo>;
@@ -254,6 +260,7 @@ export default function PanelMecanismo() {
     </button>
   ) : (
     !ocupado &&
+    !trabajando &&
     (resuelta ? (
       <button type="button" class="boton boton-principal" onClick={seguir}>
         {volverALaSala ? 'Volver a la sala' : 'Seguir'}
@@ -301,13 +308,14 @@ export default function PanelMecanismo() {
       {mostrarPistas && <PistasEnPanel />}
       {/* La máquina sigue montada con las pistas abiertas: la corrida de los tanques sigue. */}
       <div class={`mecanismo-contenido${mostrarPistas ? ' mecanismo-oculto' : ''}`}>
-        {/* Con lo que respondió la máquina a la vista, en la franja se esconde: ya se leyó. */}
-        <Recortable
-          key={datos.situacion}
-          clase={`mecanismo-situacion${conRespuesta ? ' mecanismo-situacion-leida' : ''}`}
-        >
-          {datos.situacion}
-        </Recortable>
+        {/* El enunciado, completo y siempre a la vista: lo que responda la máquina va debajo. */}
+        <p class="mecanismo-situacion">{datos.situacion}</p>
+        {/* Los tanques dicen en su reloj cuánto va de la corrida. */}
+        {trabajando && !porEstaciones && (
+          <p class="mecanismo-nota mecanismo-nota-trabajando" role="status">
+            {TEXTO_TRABAJANDO}
+          </p>
+        )}
         {enGrupo && !resuelta && <EstadoGrupo soyD={soyD} />}
         <div class={`mecanismo-maquina${resuelta ? ' mecanismo-maquina-quieta' : ''}`}>
           <Panel {...props} />
@@ -315,7 +323,7 @@ export default function PanelMecanismo() {
         {!enGrupo && !resuelta && regla.tipo === 'reposo' && (
           <p class="mecanismo-nota">{textoReposo(regla.segundos)}</p>
         )}
-        {resuelta && !ocupado && (
+        {resuelta && !ocupado && !trabajando && (
           <>
             <p class="mecanismo-resuelta" role="status">
               {porEstaciones && !vista.sello
@@ -345,58 +353,6 @@ function PistasEnPanel() {
   return (
     <div ref={ref} class="mecanismo-pistas">
       <SeccionPistas />
-    </div>
-  );
-}
-
-/**
- * Un texto que en la franja se recorta (la situación a dos renglones, la anotación del cuaderno
- * a tres). Si no cabe, tocarlo lo muestra completo (y el panel se desplaza solo entonces) y
- * otro toque lo vuelve a recoger. Fuera de la franja se ve entero.
- */
-function Recortable({ clase, children }: { clase: string; children: ComponentChildren }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [abierta, setAbierta] = useState(false);
-  const [cortada, setCortada] = useState(false);
-  useLayoutEffect(() => {
-    const medir = (): void => {
-      const p = ref.current;
-      if (p && !abierta) setCortada(p.scrollHeight > p.clientHeight + 1);
-    };
-    medir();
-    window.addEventListener('resize', medir);
-    return () => window.removeEventListener('resize', medir);
-  }, [abierta]);
-  const clases = ['recortable', clase];
-  if (abierta) clases.push('recortable-abierto');
-  const tocable = cortada || abierta;
-  if (tocable) clases.push('recortable-tocable');
-  const alternar = (): void => setAbierta((a) => !a);
-  return (
-    <div
-      class={clases.join(' ')}
-      role={tocable ? 'button' : undefined}
-      tabIndex={tocable ? 0 : undefined}
-      aria-expanded={tocable ? abierta : undefined}
-      onClick={tocable ? alternar : undefined}
-      onKeyDown={
-        tocable
-          ? (e) => {
-              if (e.key !== 'Enter' && e.key !== ' ') return;
-              e.preventDefault();
-              alternar();
-            }
-          : undefined
-      }
-    >
-      <span ref={ref} class="recortable-texto">
-        {children}
-      </span>
-      {tocable && (
-        <span class="recortable-mas" aria-hidden="true">
-          {abierta ? ' ▴ menos' : '… más ▾'}
-        </span>
-      )}
     </div>
   );
 }
@@ -498,10 +454,10 @@ function Anotacion({ puzzle, etapa, sello }: { puzzle: Puzzle; etapa: number; se
           Lo que acabas de descubrir se llama: {anotacion.concepto.nombre}
         </p>
       )}
-      <Recortable clase="anotacion-detalle">
+      <p class="anotacion-detalle">
         <span class="anotacion-paso">{anotacion.paso}</span>
         {anotacion.concepto && <span class="anotacion-paso"> {anotacion.concepto.texto}</span>}
-      </Recortable>
+      </p>
     </div>
   );
 }

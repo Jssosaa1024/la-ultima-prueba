@@ -10,7 +10,7 @@ import {
   posicionDeFicha,
   sacarPareja,
 } from '../../src/engine/mecanismos/urna';
-import { panel, panelRecogido, reiniciarInterfaz } from '../../src/signals/interfaz';
+import { franja, panel, panelRecogido, reiniciarInterfaz } from '../../src/signals/interfaz';
 import {
   etapa,
   maquinaResuelta,
@@ -186,6 +186,17 @@ describe('mano mecánica', () => {
     tirarDeLaManija(1, 3, 1);
     expect(animacion.manoActiva).toBe(false);
     panelRecogido.value = true;
+    expect(animacion.manoActiva).toBe(true);
+    animacion.liberar();
+  });
+
+  it('con el panel en franja, la mano juega a su izquierda sin esperar (correcciones del 5 dic)', () => {
+    const { raiz } = sala();
+    const animacion = animarUrna(raiz, () => 0.1);
+    enLaUrna(3, 1);
+    panel.value = 'mecanismo';
+    franja.value = { derecha: 0.35 };
+    tirarDeLaManija(1, 3, 1);
     expect(animacion.manoActiva).toBe(true);
     animacion.liberar();
   });
