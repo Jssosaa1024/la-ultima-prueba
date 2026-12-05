@@ -16,6 +16,7 @@ import { Box3, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { ESTACIONES, piezasDeEstacion } from '../../content/estaciones';
 import type { Lugar } from '../../content/esquema-salas';
+import type { EtapaActual, ResultadoMecanismo } from '../../signals/mecanismo';
 import type { EstadoEncuadre } from '../../signals/motor';
 
 /** Lo que tarda en acercarse o en volver. */
@@ -111,6 +112,25 @@ export function vistaDeMaquina(lugar: Lugar, etapa: number | null): VistaDeMaqui
   if (!vistas || vistas.length === 0) return null;
   const i = etapa === null ? vistas.length - 1 : Math.min(Math.max(0, etapa), vistas.length - 1);
   return vistas[i] ?? null;
+}
+
+/**
+ * La etapa que muestra el panel de la máquina de `lugar` y que, por eso, se encuadra
+ * (correcciones del 5 dic, tarde). Al resolverse una etapa la partida avanza de una vez, pero el
+ * panel sigue mostrando la resuelta, con lo que hizo la máquina, hasta que el jugador toca
+ * «Seguir» (T37, `ui/mecanismos/marco/vista.ts`): mientras tanto la cámara se queda mirando eso.
+ * Con «Seguir» (`visto` alcanza al resultado), la etapa nueva. `null`: la sala ya está resuelta.
+ */
+export function etapaEncuadrada(
+  lugar: Lugar,
+  etapa: EtapaActual | null,
+  resultado: ResultadoMecanismo | null,
+  visto: number,
+): number | null {
+  if (resultado?.sala === lugar && resultado.resuelta && resultado.n > visto) {
+    return resultado.etapa;
+  }
+  return etapa?.sala === lugar ? etapa.etapa : null;
 }
 
 /**

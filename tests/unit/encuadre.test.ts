@@ -5,6 +5,7 @@ import {
   cajasDe,
   crearEncuadre,
   DURACION_ENCUADRE_S,
+  etapaEncuadrada,
   FRACCION_LIBRE,
   limitesDeSala,
   ORBITA_ELEVACION_MAX,
@@ -74,6 +75,36 @@ function enPantalla(
   const p = punto.clone().project(c);
   return { x: p.x, y: p.y, delante: p.z < 1 };
 }
+
+describe('etapaEncuadrada', () => {
+  // Correcciones del 5 dic (tarde): se encuadra la etapa que muestra el panel.
+  const etapa = { sala: 's3-gimnasio', puzzle: 's3-reflector', etapa: 2 } as const;
+  const resuelta = {
+    n: 7,
+    sala: 's3-gimnasio',
+    puzzle: 's3-reflector',
+    etapa: 1,
+    estado: {},
+    condiciones: {},
+    resuelta: true,
+    sello: false,
+  } as const;
+
+  it('la etapa resuelta mientras no se toca «Seguir», y después la nueva', () => {
+    expect(etapaEncuadrada('s3-gimnasio', etapa, resuelta, 6)).toBe(1);
+    expect(etapaEncuadrada('s3-gimnasio', etapa, resuelta, 7)).toBe(2);
+    // Un resultado que no resolvió no cambia nada.
+    expect(etapaEncuadrada('s3-gimnasio', etapa, { ...resuelta, resuelta: false }, 0)).toBe(2);
+  });
+
+  it('solo cuenta lo de esta sala; con la sala resuelta, null', () => {
+    expect(etapaEncuadrada('s4-biblioteca', etapa, resuelta, 0)).toBeNull();
+    expect(etapaEncuadrada('s3-gimnasio', null, null, 0)).toBeNull();
+    expect(vistaDeMaquina('s3-gimnasio', etapaEncuadrada('s3-gimnasio', etapa, null, 0))).toBe(
+      vistaDeMaquina('s3-gimnasio', null),
+    );
+  });
+});
 
 describe('poseDeVista', () => {
   const caja = new Box3(new Vector3(-0.3, 0.9, -1.2), new Vector3(0.3, 1.3, -0.8));
