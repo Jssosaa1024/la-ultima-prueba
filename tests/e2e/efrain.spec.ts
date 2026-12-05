@@ -71,12 +71,13 @@ test('«El legado»: Don Efraín es el personaje del paquete y gira la cabeza al
   // (sin la corrección) sirven de «antes».
   await page.waitForTimeout(7000);
   await capturar(page, info, `efrain-legado-puerta-${t}`);
-  await expect(canvas).toHaveAttribute('data-efrain', 'visible');
+  const enLaPuerta = await canvas.getAttribute('data-efrain');
 
   // «Ese era yo.»: el plano medio, con la cabeza ya girada hacia el jugador.
   await expect(escena.locator('.subtitulo')).toContainText('Ese era yo.', { timeout: 20_000 });
   await page.waitForTimeout(3200);
   await capturar(page, info, `efrain-legado-ese-era-yo-${t}`);
+  expect(enLaPuerta).toBe('visible');
   await expect(canvas).toHaveAttribute('data-efrain', 'visible');
 });
 
