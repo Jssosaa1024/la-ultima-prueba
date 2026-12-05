@@ -25,6 +25,7 @@ import {
   agotado,
   crearReloj,
   DURACION_MS,
+  duracionParaJugadores,
   pausar,
   reanudar,
   restante,
@@ -49,6 +50,7 @@ import type {
   VotoAbierto,
 } from './mensajes';
 import { completa, elegir, type Apariencia, type Eleccion } from './apariencia';
+import { duracionDeFoto } from './replica';
 import { efectoDeUsar, esRecogible, lugarInicial, puzzleDeLugar, puzzlePorId } from './mundo';
 
 /**
@@ -77,6 +79,11 @@ export interface Sesion {
   listos: string[];
   partida: Partida;
   reloj: Reloj;
+  /**
+   * Con cuánto tiempo empieza el grupo, en ms: se fija al iniciar según cuántos arrancan
+   * (`duracionParaJugadores`) y no cambia después. En la espera vale 40 minutos.
+   */
+  duracionMs: number;
   /** Objetos que se movieron de su lugar inicial. */
   objetos: UbicacionObjeto[];
   revelados: string[];
@@ -112,6 +119,7 @@ export function crearSesion(anfitrion: string, ahora: number): Sesion {
     listos: [],
     partida: crearPartida(),
     reloj: crearReloj(DURACION_MS, ahora),
+    duracionMs: DURACION_MS,
     objetos: [],
     revelados: [],
     propuesta: null,
@@ -185,7 +193,12 @@ export function sesionDesdeFoto(
     final: foto.final,
     grabaciones: foto.grabaciones.filter((g) => GRABACIONES.includes(g)),
   };
-  const reloj: Reloj = { restanteMs: foto.reloj.restante_ms, pausado: true, desde: ahora };
+  const duracionMs = duracionDeFoto(foto);
+  const reloj: Reloj = {
+    restanteMs: Math.min(foto.reloj.restante_ms, duracionMs),
+    pausado: true,
+    desde: ahora,
+  };
   const s: Sesion = {
     fase: foto.fase,
     anfitrion,
@@ -193,6 +206,7 @@ export function sesionDesdeFoto(
     listos: [...foto.listos],
     partida,
     reloj,
+    duracionMs,
     objetos: foto.objetos.map((o) => ({ ...o })),
     revelados: [...foto.revelados],
     propuesta: foto.propuesta && {
@@ -206,7 +220,7 @@ export function sesionDesdeFoto(
       msEnEtapa: p.ms,
       intentosEnEtapa: p.intentos,
     })),
-    activoVisto: transcurrido(reloj, ahora),
+    activoVisto: transcurrido(reloj, ahora, duracionMs),
     votos: foto.votos.map((v) => ({ ...v, votos: [...v.votos] })),
     conectados: [...conectados],
     ausentesDesde: Object.fromEntries(foto.ausentes.map((a) => [a.jugador, ahora - a.ms])),
@@ -269,7 +283,7 @@ const indiceSala = (lugar: Lugar): number => SALAS.indexOf(lugar as SalaId);
 
 /** Suma el tiempo activo a las pistas de la etapa en curso. */
 function alDia(s: Sesion, ahora: number): Sesion {
-  const activo = transcurrido(s.reloj, ahora);
+  const activo = transcurrido(s.reloj, ahora, s.duracionMs);
   const delta = activo - s.activoVisto;
   if (delta <= 0) return s.activoVisto === activo ? s : { ...s, activoVisto: activo };
   const i = indiceSala(s.partida.lugar);
@@ -366,14 +380,17 @@ function intentarEmpezar(s: Sesion, ahora: number): Paso | null {
   }
   // T81b: nadie empieza sin alias y color propios.
   if (!p.every((j) => completa(s.apariencias, j))) return null;
-  const reloj = reanudar(s.reloj, ahora);
+  // El tiempo depende de cuántos arrancan (25, 20 o 15 minutos) y queda fijo desde aquí.
+  const duracionMs = duracionParaJugadores(p.length);
+  const reloj = reanudar(crearReloj(duracionMs, ahora), ahora);
   const iniciada: Sesion = {
     ...s,
     fase: 'jugando',
     orden: p,
     listos: p,
     reloj,
-    activoVisto: transcurrido(reloj, ahora),
+    duracionMs,
+    activoVisto: transcurrido(reloj, ahora, duracionMs),
   };
   return {
     s: iniciada,
@@ -428,7 +445,7 @@ export function reanudarReloj(s: Sesion, ahora: number): Paso {
   const reloj = reanudar(s.reloj, ahora);
   if (reloj === s.reloj) return quieto(s);
   return {
-    s: { ...s, reloj, activoVisto: transcurrido(reloj, ahora) },
+    s: { ...s, reloj, activoVisto: transcurrido(reloj, ahora, s.duracionMs) },
     eventos: [{ t: 'reloj', p: { restante_ms: entero(restante(reloj, ahora)), pausado: false } }],
   };
 }
@@ -715,7 +732,7 @@ function aplicarVoto(s: Sesion, asunto: Asunto, opcion: OpcionVoto | null, ahora
     case 'reanudar': {
       const reloj = reanudar(s.reloj, ahora);
       return {
-        s: { ...s, reloj, activoVisto: transcurrido(reloj, ahora) },
+        s: { ...s, reloj, activoVisto: transcurrido(reloj, ahora, s.duracionMs) },
         eventos: [
           { t: 'reloj', p: { restante_ms: entero(restante(reloj, ahora)), pausado: false } },
         ],

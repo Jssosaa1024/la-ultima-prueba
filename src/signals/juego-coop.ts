@@ -8,7 +8,7 @@ import { resumenDeAprendizaje } from '../game/aprendizaje';
 import { estacionAjena } from '../game/estaciones';
 import type { Directo, Evento, Foto, Intencion, UbicacionObjeto } from '../game/coop/mensajes';
 import { esRecogible, lugarInicial, puzzlePorId, REQUIERE_HERRAMIENTA } from '../game/coop/mundo';
-import { repartoDeFoto } from '../game/coop/replica';
+import { duracionDeFoto, repartoDeFoto } from '../game/coop/replica';
 import {
   aplicar,
   etapaActual,
@@ -62,6 +62,7 @@ import {
 import {
   aprendizaje,
   avance,
+  duracion,
   fase,
   final,
   grabaciones,
@@ -294,6 +295,8 @@ export class JuegoCoop {
           .map((o) => o.objeto),
       );
       asignar(datosEncontrados, f.revelados);
+      // Con cuánto tiempo empezó el grupo (25, 20 o 15 minutos): sale del orden fijo de la foto.
+      asignar(duracion, duracionDeFoto(f));
       // El reloj solo se corrige con lo que lo trae (y al empezar). Copiarlo en cada
       // publicación lo dejaría quieto entre una foto y la siguiente.
       if (!antes || e?.t === 'inicio' || e?.t === 'reloj' || e?.t === 'estado') {

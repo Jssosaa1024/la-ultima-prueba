@@ -1,7 +1,7 @@
 # La Última Prueba
 
 **Diseño de escape room 3D en primera persona · Grado 9 en adelante, con foco en grado 10 · Colombia**  
-**Versiones:** individual (1 jugador) y cooperativa (2 a 4 jugadores). **Duración:** 40 minutos.
+**Versiones:** individual (1 jugador) y cooperativa (2 a 4 jugadores). **Duración:** 40 minutos en solitario; en grupo, 25 minutos con 2 jugadores, 20 con 3 y 15 con 4 (decisión de Alex, 5 de diciembre de 2026). El tiempo se fija al empezar y no cambia si alguien se va o se reconecta.
 
 Actualizado el 12 de noviembre de 2026 (y el 21 de noviembre, el pasillo) según `docs/salas-y-puzzles.md`, que tiene el detalle de la narrativa, el guion de La Voz, las etapas de cada puzzle, las pistas y los escondites de las grabaciones. El juego no tiene relación con el ICFES ni con el Saber 11.
 

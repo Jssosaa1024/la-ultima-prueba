@@ -1,6 +1,6 @@
 # AGENTS.md — La Última Prueba
 
-Escape room 3D en primera persona para estudiantes de grado 9 en adelante, con foco en grado 10 (Colombia). Modo individual y cooperativo (2 a 4 jugadores), 40 minutos, 5 salas. Cada sala es una máquina con una regla matemática que se descubre jugando, no un problema con opciones. El juego no tiene relación con el ICFES ni con el Saber 11.
+Escape room 3D en primera persona para estudiantes de grado 9 en adelante, con foco en grado 10 (Colombia). Modo individual (40 minutos) y cooperativo (2 a 4 jugadores: 25, 20 o 15 minutos según cuántos empiezan), 5 salas. Cada sala es una máquina con una regla matemática que se descubre jugando, no un problema con opciones. El juego no tiene relación con el ICFES ni con el Saber 11.
 Especificación técnica completa: `docs/especificacion-tecnica.md` · Diseño: `docs/diseno.md` · Salas y puzzles: `docs/salas-y-puzzles.md`.
 
 ## Reglas no negociables
