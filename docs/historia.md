@@ -10,6 +10,8 @@ La Voz es una grabación. La dejó el profe **Tobías Rincón**, que enseñó ma
 
 Antes de irse, Rincón escaneó el expediente y lo dejó en la carpeta `ULTIMA_PRUEBA` del servidor. Y escondió en cinco salas del colegio cinco máquinas: cada una enseña la idea matemática que el jurado no usó. Quien las resuelva puede ver, con sus propios ojos, por qué cada acusación no se sostiene. Esta noche hay un problema: **a las 00:40 una migración automática borra la carpeta**. Si nadie la restaura antes, el caso se pierde para siempre.
 
+**En grupo** (correcciones del 5 de diciembre de 2026) el borrado sigue siendo a las 00:40, pero el reloj es más corto, así que el grupo llega más tarde: a las 00:15 con 2 jugadores (25 minutos), a las 00:20 con 3 (20 minutos) y a las 00:25 con 4 (15 minutos). El acta de la noche cuenta la hora desde ahí. La Voz ya lo dice al recibirlos: «Llegas tarde, como siempre a lo importante».
+
 **El giro:** el estudiante acusado era **Efraín Cárdenas**. Nunca terminó el colegio, pero volvió años después como celador. Es **Don Efraín**, el del turno de noche, el que firma el papel del casillero de objetos perdidos. Lleva treinta años abriendo las puertas del lugar que lo echó, y no sabe que Rincón guardó las pruebas.
 
 ## Personajes

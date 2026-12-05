@@ -1,4 +1,5 @@
 import type { ResultadoSala } from '../../game/aprendizaje';
+import { BORRADO_MIN, DURACION_MS, horaDeLaNoche, inicioDeLaNoche } from '../../game/reloj';
 import type { FinalId } from '../../signals/partida';
 
 /**
@@ -120,19 +121,16 @@ export const FOTO_FINAL: Readonly<Record<FinalId, FotoFinal | null>> = {
   pedir_ayuda: null,
 };
 
-/** La partida empieza a las 23:59 (`docs/historia.md`). */
-const INICIO_MIN = 23 * 60 + 59;
-
 /**
- * La hora en que se cerró el acta de la noche: las 23:59 más el tiempo usado, en reloj de 24
- * horas. Con el tiempo cumplido son las 00:40, la hora del borrado.
+ * La hora en que se cerró el acta de la noche, en reloj de 24 horas: la hora en que empezó la
+ * noche más el tiempo usado. El archivo se borra siempre a las 00:40; en solitario la noche
+ * empieza a las 23:59 y en grupo, cuando faltan justo los minutos del reloj (00:15 con 2, 00:20
+ * con 3, 00:25 con 4: `inicioDeLaNoche`). Con el tiempo cumplido son las 00:40.
  */
-export function horaDeCierre(id: FinalId, usadoMs: number): string {
-  if (id === 'tiempo_cumplido') return '00:40';
-  const minutos = (INICIO_MIN + Math.floor(Math.max(0, usadoMs) / 60_000)) % (24 * 60);
-  const hh = String(Math.floor(minutos / 60)).padStart(2, '0');
-  const mm = String(minutos % 60).padStart(2, '0');
-  return `${hh}:${mm}`;
+export function horaDeCierre(id: FinalId, usadoMs: number, duracionMs = DURACION_MS): string {
+  if (id === 'tiempo_cumplido') return horaDeLaNoche(BORRADO_MIN);
+  const usado = Math.min(Math.max(0, usadoMs), duracionMs);
+  return horaDeLaNoche(inicioDeLaNoche(duracionMs) + Math.floor(usado / 60_000));
 }
 
 /** El estado del expediente al final: solo «El legado» lo reabre. */

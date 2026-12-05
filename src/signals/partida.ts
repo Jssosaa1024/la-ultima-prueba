@@ -39,7 +39,7 @@ export type FinalId = (typeof FINALES)[number];
 export type Fase = 'inicio' | 'cargando' | 'jugando' | 'final';
 export type Modo = 'individual' | 'cooperativo';
 
-/** 40 minutos activos. */
+/** 40 minutos activos: la partida en solitario. En grupo manda `duracion`. */
 export const DURACION_MS = 40 * 60 * 1000;
 
 /**
@@ -97,6 +97,12 @@ export const fase = signal<Fase>('inicio');
 export const modo = signal<Modo | null>(null);
 export const sala = signal<SalaId>('porteria');
 export const reloj = signal<Reloj>({ restanteMs: DURACION_MS, pausado: true, desde: 0 });
+/**
+ * Con cuánto tiempo empezó la partida en curso, en ms: 40 minutos en solitario; en grupo,
+ * según cuántos jugadores arrancaron (`duracionParaJugadores` de `game/reloj.ts`). Se fija al
+ * empezar y no cambia si alguien se va o se reconecta. Lo usan el acta, la analítica y el HUD.
+ */
+export const duracion = signal<number>(DURACION_MS);
 export const sellos = signal<readonly SalaConSello[]>([]);
 /** Etapas resueltas en cada sala (0 a 3). Con 3 la sala tiene sello. */
 export const avance = signal<Readonly<Record<SalaConSello, number>>>(SIN_AVANCE);
@@ -128,6 +134,7 @@ export function reiniciarPartida(): void {
     modo.value = null;
     sala.value = 'porteria';
     reloj.value = { restanteMs: DURACION_MS, pausado: true, desde: 0 };
+    duracion.value = DURACION_MS;
     sellos.value = [];
     avance.value = SIN_AVANCE;
     grabaciones.value = [];

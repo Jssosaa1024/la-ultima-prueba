@@ -7,7 +7,7 @@ import { estadoExpediente } from '../../content/expediente';
 import {
   aprendizaje,
   avance,
-  DURACION_MS,
+  duracion,
   final,
   type FinalId,
   GRABACIONES,
@@ -164,7 +164,7 @@ function Resumen({
     return () => ocultarLinea(idVoz);
   }, [idVoz]);
   // Al terminar, el controlador deja el reloj en pausa: `restanteMs` es lo que sobró.
-  const usado = DURACION_MS - reloj.value.restanteMs;
+  const usado = duracion.value - reloj.value.restanteMs;
   const sello = SELLO_FINAL[id];
   const foto = FOTO_FINAL[id];
 
@@ -178,7 +178,9 @@ function Resumen({
     >
       {/* El sello repite el título: es adorno y el lector de pantalla no lo lee dos veces. */}
       <Sello texto={sello.texto} color={sello.color} grande golpe decorativo clase="final-sello" />
-      <p class="final-acta-hora tema-etiqueta">Cerrada a las {horaDeCierre(id, usado)}</p>
+      <p class="final-acta-hora tema-etiqueta">
+        Cerrada a las {horaDeCierre(id, usado, duracion.value)}
+      </p>
       <h1 id="final-titulo" ref={tituloRef} tabIndex={-1} class="final-titulo">
         {texto.titulo}
       </h1>

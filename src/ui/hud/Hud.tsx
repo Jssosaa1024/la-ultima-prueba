@@ -99,7 +99,7 @@ function BotonPistas() {
   );
 }
 
-/** Reloj de 40 minutos. Se redibuja una vez por segundo, no en cada cuadro. */
+/** Reloj de la partida (40 minutos solo; 25, 20 o 15 en grupo). Se redibuja una vez por segundo, no en cada cuadro. */
 function Reloj() {
   const [, setTic] = useState(0);
   const r = reloj.value;

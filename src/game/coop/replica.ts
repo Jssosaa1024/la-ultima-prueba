@@ -1,6 +1,7 @@
 import type { Evento, Foto } from './mensajes';
 import { puzzlePorId } from './mundo';
 import { ETAPAS_POR_SALA, SALAS } from '../partida';
+import { DURACION_MS, duracionParaJugadores } from '../reloj';
 import { repartirConAusencias, type RepartoConAusencias } from '../reparto';
 
 /**
@@ -9,6 +10,16 @@ import { repartirConAusencias, type RepartoConAusencias } from '../reparto';
  * nueva (al unirse, tras un hueco y cada 15 s) reemplaza la copia entera y corrige cualquier
  * diferencia.
  */
+
+/**
+ * Con cuánto tiempo empezó la partida (correcciones del 5 de diciembre de 2026): sale de
+ * cuántos jugadores arrancaron. `orden` queda fijo al empezar (T29) y no cambia si alguien se va
+ * o se reconecta, así que todos (también un nuevo anfitrión, T90) llegan a la misma duración sin
+ * mandarla por la red. En la espera todavía no hay partida: 40 minutos, como en solitario.
+ */
+export function duracionDeFoto(f: Pick<Foto, 'fase' | 'orden'>): number {
+  return f.fase === 'espera' ? DURACION_MS : duracionParaJugadores(f.orden.length);
+}
 
 /** Aplica un evento a la copia. Devuelve una foto nueva (o la misma si no cambia nada). */
 export function aplicarEvento(f: Foto, e: Evento): Foto {

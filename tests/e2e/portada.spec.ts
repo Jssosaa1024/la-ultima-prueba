@@ -12,7 +12,7 @@ test('la portada muestra el título, la historia y lleva a jugar y a la guía', 
   await expect(page.getByRole('heading', { level: 1, name: 'La Última Prueba' })).toBeVisible();
   await expect(page.getByText('feria de ciencias')).toBeVisible();
   await expect(page.getByText('a las 00:40 el archivo se borra')).toBeVisible();
-  for (const dato of ['40 minutos', 'Solo o en grupo de 2 a 4']) {
+  for (const dato of ['Solo, 40 minutos', 'En grupo de 2 a 4, de 15 a 25 minutos']) {
     await expect(page.getByText(dato)).toBeVisible();
   }
   // Correcciones del 25 de noviembre: Alex quitó estas dos frases de la portada.
