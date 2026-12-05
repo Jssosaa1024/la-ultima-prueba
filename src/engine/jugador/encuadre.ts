@@ -5,7 +5,9 @@
  * la pantalla que el panel no tapa (los dos tercios izquierdos, o lo que diga `franja`); al
  * cerrarlo, vuelve a donde estaba. Con `prefers-reduced-motion`, corte directo. Desde las
  * correcciones del 5 dic, cada etapa tiene su punto de vista (`VISTAS`), el mismo venga de
- * donde venga el jugador.
+ * donde venga el jugador. Desde las correcciones del 5 dic (tarde), al pasar de etapa con el panel
+ * abierto la cámara va de una vez al encuadre de la etapa nueva: `acercar` con la máquina ya
+ * encuadrada parte de donde está la cámara, sin pasar por la del jugador.
  *
  * Se dibuja con una cámara aparte: la del jugador no se mueve. Así su posición, sus choques, lo
  * que toca, su pose en el cooperativo y los atributos de las e2e siguen siendo los del jugador.
@@ -222,7 +224,8 @@ export interface Encuadre {
   /**
    * Empieza a acercarse a esa pose; `libre` es la parte del ancho que el panel no tapa y
    * `limites`, la caja de la que la cámara no se sale al girar (las paredes, el piso y el
-   * techo de la sala). Deja la órbita en el encuadre inicial.
+   * techo de la sala). Deja la órbita en el encuadre inicial. Si ya había un encuadre (otra
+   * etapa), la cámara va desde donde está hasta el nuevo, en el mismo tiempo.
    */
   acercar(objetivo: { posicion: Vector3; mira: Vector3 }, libre: number, limites?: Box3): void;
   /**
@@ -323,6 +326,11 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
   const giroDestino = new Quaternion();
   const giroJugador = new Quaternion();
   const posJugador = new Vector3();
+  /** De un encuadre a otro (cambio de etapa): de dónde parte la cámara y cuánto lleva (0 a 1). */
+  let cambio = 1;
+  const posOrigen = new Vector3();
+  const giroOrigen = new Quaternion();
+  const giroMezcla = new Quaternion();
   const matriz = new Matrix4();
   const arriba = new Vector3(0, 1, 0);
 
@@ -335,6 +343,12 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
 
   return {
     acercar(objetivo, nuevaLibre, nuevosLimites) {
+      // Ya se veía otro encuadre: se parte de él y no de la cámara del jugador.
+      if (estado !== 'libre' && progreso > 0) {
+        posOrigen.copy(vista.position);
+        giroOrigen.copy(vista.quaternion);
+        cambio = 0;
+      }
       destino.copy(objetivo.posicion);
       mira.copy(objetivo.mira);
       limites = nuevosLimites ?? null;
@@ -343,6 +357,7 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
       estado = 'acercando';
       if (movimientoReducido()) {
         progreso = 1;
+        cambio = 1;
         estado = 'encuadrada';
       }
     },
@@ -381,9 +396,10 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
       }
     },
     actualizar(dt, jugador) {
+      if (cambio < 1) cambio = Math.min(1, cambio + dt / DURACION_ENCUADRE_S);
       if (estado === 'acercando') {
         progreso = Math.min(1, progreso + dt / DURACION_ENCUADRE_S);
-        if (progreso >= 1) estado = 'encuadrada';
+        if (progreso >= 1 && cambio >= 1) estado = 'encuadrada';
       } else if (estado === 'volviendo') {
         progreso = Math.max(0, progreso - dt / DURACION_ENCUADRE_S);
         if (progreso <= 0) estado = 'libre';
@@ -408,6 +424,13 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
       jugador.getWorldQuaternion(giroJugador);
       vista.position.lerpVectors(posJugador, orbitado, e);
       vista.quaternion.slerpQuaternions(giroJugador, giroDestino, e);
+      if (cambio < 1) {
+        // Del encuadre anterior a este, sin saltos.
+        const c = suave(cambio);
+        vista.position.lerpVectors(posOrigen, vista.position, c);
+        giroMezcla.slerpQuaternions(giroOrigen, vista.quaternion, c);
+        vista.quaternion.copy(giroMezcla);
+      }
       vista.fov = jugador.fov;
       vista.near = jugador.near;
       vista.far = jugador.far;

@@ -200,6 +200,42 @@ describe('crearEncuadre', () => {
     expect(e.estado).toBe('libre');
   });
 
+  it('al cambiar de etapa va del encuadre anterior al nuevo sin pasar por el jugador', () => {
+    // Correcciones del 5 dic (tarde): en el gimnasio, de la etapa 2 a la 3 con el panel abierto.
+    const jugador = camaraJugador();
+    const e = crearEncuadre(() => false);
+    e.acercar(objetivo, FRACCION_LIBRE);
+    const antes = e.actualizar(DURACION_ENCUADRE_S, jugador).position.clone();
+    expect(e.estado).toBe('encuadrada');
+
+    const otra = { posicion: new Vector3(1.5, 1.2, -0.5), mira: new Vector3(2, 1, -2) };
+    e.acercar(otra, FRACCION_LIBRE);
+    // El primer cuadro sale de donde estaba la cámara: no salta ni vuelve al jugador.
+    const primero = e.actualizar(DT, jugador).position.clone();
+    expect(e.estado).toBe('acercando');
+    expect(primero.distanceTo(antes)).toBeLessThan(0.15);
+    expect(primero.distanceTo(jugador.position)).toBeGreaterThan(1);
+    // A medio camino, entre los dos encuadres.
+    const medio = e.actualizar(DURACION_ENCUADRE_S / 2, jugador).position.clone();
+    expect(medio.x).toBeGreaterThan(antes.x);
+    expect(medio.x).toBeLessThan(otra.posicion.x);
+    // Y llega al nuevo en el mismo tiempo que al abrir.
+    const llego = e.actualizar(DURACION_ENCUADRE_S, jugador);
+    expect(e.estado).toBe('encuadrada');
+    expect(llego.position.distanceTo(otra.posicion)).toBeLessThan(1e-6);
+  });
+
+  it('al cambiar de etapa con movimiento reducido, corte directo al encuadre nuevo', () => {
+    const jugador = camaraJugador();
+    const e = crearEncuadre(() => true);
+    e.acercar(objetivo, FRACCION_LIBRE);
+    e.actualizar(DT, jugador);
+    const otra = { posicion: new Vector3(1.5, 1.2, -0.5), mira: new Vector3(2, 1, -2) };
+    e.acercar(otra, FRACCION_LIBRE);
+    expect(e.estado).toBe('encuadrada');
+    expect(e.actualizar(DT, jugador).position.distanceTo(otra.posicion)).toBeLessThan(1e-6);
+  });
+
   it('con movimiento reducido, corte directo al abrir y al cerrar', () => {
     const jugador = camaraJugador();
     const e = crearEncuadre(() => true);
