@@ -22,3 +22,21 @@ export const estadoMotor = signal<EstadoMotor>('detenido');
 export type EstadoEncuadre = 'libre' | 'acercando' | 'encuadrada' | 'volviendo';
 
 export const encuadre = signal<EstadoEncuadre>('libre');
+
+/**
+ * Cámara libre durante el ejercicio (correcciones del 5 dic, sesión A): con la máquina
+ * encuadrada, el jugador gira la cámara alrededor de ella arrastrando el dedo o el ratón.
+ * - `camaraGirada`: la cámara ya no está en el encuadre inicial. La escribe engine/; la lee ui/
+ *   (sesión C) para mostrar el botón que vuelve.
+ * - `volverAlEncuadre()`: la acción de ese botón. Vuelve al encuadre inicial (un corte con
+ *   `prefers-reduced-motion`). También vuelve con un doble toque sobre la escena y al abrir de
+ *   nuevo el panel.
+ */
+export const camaraGirada = signal(false);
+
+/** Cuántas veces se pidió volver al encuadre. Lo cambia `volverAlEncuadre()`; lo lee engine/. */
+export const pedidoVolverEncuadre = signal(0);
+
+export function volverAlEncuadre(): void {
+  pedidoVolverEncuadre.value += 1;
+}

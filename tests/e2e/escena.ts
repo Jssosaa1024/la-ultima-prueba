@@ -109,7 +109,7 @@ export async function continuarEn(page: Page, p: PartidaDePrueba): Promise<Caja>
   return caja;
 }
 
-async function arrastrar(page: Page, a: Punto, b: Punto, conDedo: boolean): Promise<void> {
+export async function arrastrar(page: Page, a: Punto, b: Punto, conDedo: boolean): Promise<void> {
   if (!conDedo) {
     await page.mouse.move(a.x, a.y);
     await page.mouse.down();

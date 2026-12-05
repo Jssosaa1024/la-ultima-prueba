@@ -8,7 +8,7 @@
  * Se dibuja con una cámara aparte: la del jugador no se mueve. Así su posición, sus choques, lo
  * que toca, su pose en el cooperativo y los atributos de las e2e siguen siendo los del jugador.
  */
-import { Box3, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { Box3, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { ESTACIONES, piezasDeEstacion } from '../../content/estaciones';
 import type { Lugar } from '../../content/esquema-salas';
@@ -24,6 +24,24 @@ const MARGEN = 1.2;
 const DISTANCIA_MIN = 0.7;
 /** Se mira la máquina un poco desde arriba. */
 const ELEVACION = (22 * Math.PI) / 180;
+
+/*
+ * Cámara libre durante el ejercicio (correcciones del 5 dic): con la máquina encuadrada, el
+ * jugador gira la cámara alrededor de ella arrastrando el dedo o el ratón. Es una órbita con
+ * límites: no da la vuelta completa, no baja del piso, no se sale de la sala y nunca queda más
+ * lejos de la máquina que el encuadre inicial.
+ */
+/** Cuánto puede girar a cada lado del encuadre inicial. */
+export const ORBITA_GIRO_MAX = (80 * Math.PI) / 180;
+/** La cámara nunca mira la máquina desde más abajo ni desde más arriba que esto. */
+export const ORBITA_ELEVACION_MIN = (3 * Math.PI) / 180;
+export const ORBITA_ELEVACION_MAX = (72 * Math.PI) / 180;
+/** Giro por píxel arrastrado (con la sensibilidad normal). */
+export const RADIANES_POR_PIXEL = 0.008;
+/** Lo que tarda en volver al encuadre inicial. */
+export const DURACION_VUELTA_S = 0.45;
+/** Distancia mínima de la cámara a las paredes, al piso y al techo. */
+export const MARGEN_PAREDES = 0.25;
 
 /**
  * Las piezas que forman la máquina de cada sala, por grupos. El grupo que se encuadra es el del
@@ -107,8 +125,23 @@ export function poseDeEncuadre(
 const suave = (t: number): number => 1 - (1 - t) ** 3;
 
 export interface Encuadre {
-  /** Empieza a acercarse a esa pose; `libre` es la parte del ancho que el panel no tapa. */
-  acercar(objetivo: { posicion: Vector3; mira: Vector3 }, libre: number): void;
+  /**
+   * Empieza a acercarse a esa pose; `libre` es la parte del ancho que el panel no tapa y
+   * `limites`, la caja de la que la cámara no se sale al girar (las paredes, el piso y el
+   * techo de la sala). Deja la órbita en el encuadre inicial.
+   */
+  acercar(objetivo: { posicion: Vector3; mira: Vector3 }, libre: number, limites?: Box3): void;
+  /**
+   * Gira la cámara alrededor de la máquina: `dx` y `dy` en píxeles arrastrados (ya con la
+   * sensibilidad). Solo con la máquina encuadrada o acercándose.
+   */
+  girar(dx: number, dy: number): void;
+  /** Vuelve al encuadre inicial: suave, o en un corte con movimiento reducido. */
+  volverAlInicio(): void;
+  /** La cámara está girada respecto al encuadre inicial (o va a estarlo). */
+  readonly girada: boolean;
+  /** La órbita se está moviendo: hay que dibujar a velocidad normal. */
+  readonly moviendo: boolean;
   /** Cambia la parte libre sin moverse (el panel se recogió o se abrió). */
   liberar(libre: number): void;
   /** Vuelve a la cámara del jugador. */
@@ -121,6 +154,59 @@ export interface Encuadre {
   readonly estado: EstadoEncuadre;
 }
 
+/**
+ * La pose de la cámara girada alrededor de `mira`: la del encuadre inicial (`base`) más `giro`
+ * (horizontal) y `inclinacion` (vertical), en radianes. La distancia es la del encuadre inicial,
+ * salvo que una pared, el piso o el techo (`limites`) obliguen a acercarse.
+ */
+export function poseDeOrbita(
+  base: Vector3,
+  mira: Vector3,
+  giro: number,
+  inclinacion: number,
+  limites: Box3 | null,
+  destino = new Vector3(),
+): Vector3 {
+  const dx = base.x - mira.x;
+  const dy = base.y - mira.y;
+  const dz = base.z - mira.z;
+  const distancia = Math.hypot(dx, dy, dz);
+  if (distancia < 1e-6) return destino.copy(base);
+  const az = Math.atan2(dx, dz) + giro;
+  const el = Math.min(
+    ORBITA_ELEVACION_MAX,
+    Math.max(ORBITA_ELEVACION_MIN, Math.asin(dy / distancia) + inclinacion),
+  );
+  const ux = Math.cos(el) * Math.sin(az);
+  const uy = Math.sin(el);
+  const uz = Math.cos(el) * Math.cos(az);
+  let t = distancia;
+  if (limites && limites.containsPoint(mira)) {
+    // Hasta dónde llega el rayo desde la máquina antes de tocar la caja de la sala.
+    const ejes: [number, number, number, number][] = [
+      [ux, mira.x, limites.min.x, limites.max.x],
+      [uy, mira.y, limites.min.y, limites.max.y],
+      [uz, mira.z, limites.min.z, limites.max.z],
+    ];
+    for (const [u, m, min, max] of ejes) {
+      if (u > 1e-9) t = Math.min(t, (max - m) / u);
+      else if (u < -1e-9) t = Math.min(t, (min - m) / u);
+    }
+  }
+  destino.set(mira.x + ux * t, mira.y + uy * t, mira.z + uz * t);
+  if (limites && !limites.containsPoint(mira)) limites.clampPoint(destino, destino);
+  return destino;
+}
+
+/** Los límites de la órbita en una sala con ese tamaño (centrada en x = 0, z = 0). */
+export function limitesDeSala(ancho: number, fondo: number, alto: number): Box3 {
+  const m = MARGEN_PAREDES;
+  return new Box3(
+    new Vector3(-ancho / 2 + m, m, -fondo / 2 + m),
+    new Vector3(ancho / 2 - m, alto - m, fondo / 2 - m),
+  );
+}
+
 export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
   const vista = new PerspectiveCamera();
   let estado: EstadoEncuadre = 'libre';
@@ -130,17 +216,35 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
   /** Lo que se ve corrido a la izquierda, de 0 a 1, para que no salte al cambiar la franja. */
   let corrimiento = 0;
   const destino = new Vector3();
+  const mira = new Vector3();
+  let limites: Box3 | null = null;
+  /** La órbita: lo que pidió el dedo (`meta*`) y por dónde va la cámara. */
+  let metaGiro = 0;
+  let metaInclinacion = 0;
+  let giro = 0;
+  let inclinacion = 0;
+  /** El dedo movió la órbita desde el último cuadro. */
+  let girado = false;
+  const orbitado = new Vector3();
   const giroDestino = new Quaternion();
   const giroJugador = new Quaternion();
   const posJugador = new Vector3();
+  const matriz = new Matrix4();
+  const arriba = new Vector3(0, 1, 0);
+
+  /** La inclinación que se puede pedir sin pasar de los topes de elevación. */
+  const limitarInclinacion = (pedida: number): number => {
+    const d = destino.distanceTo(mira);
+    const base = d < 1e-6 ? 0 : Math.asin((destino.y - mira.y) / d);
+    return Math.min(ORBITA_ELEVACION_MAX - base, Math.max(ORBITA_ELEVACION_MIN - base, pedida));
+  };
 
   return {
-    acercar(objetivo, nuevaLibre) {
+    acercar(objetivo, nuevaLibre, nuevosLimites) {
       destino.copy(objetivo.posicion);
-      // El giro que mira la máquina desde el destino.
-      vista.position.copy(objetivo.posicion);
-      vista.lookAt(objetivo.mira);
-      giroDestino.copy(vista.quaternion);
+      mira.copy(objetivo.mira);
+      limites = nuevosLimites ?? null;
+      metaGiro = metaInclinacion = giro = inclinacion = 0;
       libre = nuevaLibre;
       estado = 'acercando';
       if (movimientoReducido()) {
@@ -159,6 +263,29 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
         estado = 'libre';
       }
     },
+    girar(dx, dy) {
+      if (estado !== 'encuadrada' && estado !== 'acercando') return;
+      // Arrastrar a la derecha gira la máquina hacia la derecha (la cámara va a la izquierda);
+      // arrastrar hacia abajo la inclina hacia el jugador (la cámara sube).
+      metaGiro = Math.min(
+        ORBITA_GIRO_MAX,
+        Math.max(-ORBITA_GIRO_MAX, metaGiro - dx * RADIANES_POR_PIXEL),
+      );
+      metaInclinacion = limitarInclinacion(metaInclinacion + dy * RADIANES_POR_PIXEL);
+      // El dedo manda sin retraso.
+      giro = metaGiro;
+      inclinacion = metaInclinacion;
+      girado = true;
+    },
+    volverAlInicio() {
+      metaGiro = 0;
+      metaInclinacion = 0;
+      if (movimientoReducido()) {
+        giro = 0;
+        inclinacion = 0;
+        girado = true;
+      }
+    },
     actualizar(dt, jugador) {
       if (estado === 'acercando') {
         progreso = Math.min(1, progreso + dt / DURACION_ENCUADRE_S);
@@ -167,15 +294,25 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
         progreso = Math.max(0, progreso - dt / DURACION_ENCUADRE_S);
         if (progreso <= 0) estado = 'libre';
       }
+      // La vuelta al encuadre inicial: llega en unos DURACION_VUELTA_S, sin saltos.
+      girado = false;
+      const paso = Math.min(1, dt / (DURACION_VUELTA_S / 4));
+      giro += (metaGiro - giro) * paso;
+      inclinacion += (metaInclinacion - inclinacion) * paso;
+      if (Math.abs(metaGiro - giro) < 1e-4) giro = metaGiro;
+      if (Math.abs(metaInclinacion - inclinacion) < 1e-4) inclinacion = metaInclinacion;
       // El corrimiento sigue a la franja sin saltos, también ya encuadrada.
       const meta = (1 - libre) / 2;
       corrimiento += (meta - corrimiento) * Math.min(1, dt / (DURACION_ENCUADRE_S / 3));
       if (estado === 'libre') return jugador;
 
+      poseDeOrbita(destino, mira, giro, inclinacion, limites, orbitado);
+      matriz.lookAt(orbitado, mira, arriba);
+      giroDestino.setFromRotationMatrix(matriz);
       const e = suave(progreso);
       jugador.getWorldPosition(posJugador);
       jugador.getWorldQuaternion(giroJugador);
-      vista.position.lerpVectors(posJugador, destino, e);
+      vista.position.lerpVectors(posJugador, orbitado, e);
       vista.quaternion.slerpQuaternions(giroJugador, giroDestino, e);
       vista.fov = jugador.fov;
       vista.near = jugador.near;
@@ -189,6 +326,12 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
     },
     get estado() {
       return estado;
+    },
+    get girada() {
+      return metaGiro !== 0 || metaInclinacion !== 0;
+    },
+    get moviendo() {
+      return girado || giro !== metaGiro || inclinacion !== metaInclinacion;
     },
   };
 }

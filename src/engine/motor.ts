@@ -12,12 +12,18 @@ import { consumirMirada, crearEntrada, movimiento, soltarTodo } from '../input/e
 import type { Entrada } from '../input/entrada';
 import { RADIO_JOYSTICK } from '../input/joystick';
 import { conectarEscritorio } from '../input/escritorio';
+import { conectarOrbita } from '../input/orbita';
 import { conectarTactil } from '../input/tactil';
 import { ajustes } from '../signals/ajustes';
 import { joystick, punteroBloqueado } from '../signals/controles';
 import { controlesActivos, enfocado, franja, panel } from '../signals/interfaz';
 import { etapa as etapaActual } from '../signals/mecanismo';
-import { encuadre as encuadreActual, estadoMotor } from '../signals/motor';
+import {
+  camaraGirada,
+  encuadre as encuadreActual,
+  estadoMotor,
+  pedidoVolverEncuadre,
+} from '../signals/motor';
 import { escalaResolucion, girarTelefono, pantalla } from '../signals/pantalla';
 import { fase, modo, sala, sellos } from '../signals/partida';
 import { enviar, escuchar } from '../signals/puente';
@@ -43,6 +49,7 @@ import {
   crearEncuadre,
   FRACCION_LIBRE,
   grupoDeMaquina,
+  limitesDeSala,
   poseDeEncuadre,
 } from './jugador/encuadre';
 import type { Orientacion } from './jugador/camara';
@@ -171,11 +178,12 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
   let director: Director | null = null;
   const movimientoReducido = (): boolean =>
     globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  /** Algo se mueve en la escena: la máquina o la cámara del encuadre. */
+  /** Algo se mueve en la escena: la máquina o la cámara del encuadre (o su órbita). */
   const hayMovimiento = (): boolean =>
     (animacion?.animando ?? false) ||
     encuadre.estado === 'acercando' ||
-    encuadre.estado === 'volviendo';
+    encuadre.estado === 'volviendo' ||
+    encuadre.moviendo;
   // Pasillos: en la portería con su pasillo solo se dibuja lo que se ve desde donde está el
   // jugador (`vista-por-celdas.ts`).
   let vista: VistaPorCeldas | null = null;
@@ -347,6 +355,19 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
       punteroBloqueado.value = bloqueado;
     },
   });
+  // Cámara libre durante el ejercicio (correcciones del 5 dic): con el panel de la máquina
+  // abierto y la máquina encuadrada, arrastrar sobre la escena gira la cámara alrededor de ella;
+  // un doble toque vuelve al encuadre inicial. También mientras la máquina se anima.
+  const desconectarOrbita = conectarOrbita(canvas, {
+    activa: () =>
+      panel.peek() === 'mecanismo' &&
+      (encuadre.estado === 'encuadrada' || encuadre.estado === 'acercando'),
+    alGirar: (dx, dy) => {
+      const s = ajustes.peek().sensibilidad;
+      encuadre.girar(dx * s, dy * s);
+    },
+    alDobleToque: () => encuadre.volverAlInicio(),
+  });
   let cuadro = 0;
   // Cooperativo (T82): los demás jugadores y la pose propia. Solo existe en una partida en grupo.
   let companeros: Companeros | null = null;
@@ -440,6 +461,11 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
         // Atributo para las pruebas e2e.
         canvas.dataset['encuadre'] = encuadre.estado;
       }
+      const girada = encuadre.girada && encuadre.estado !== 'libre';
+      if (camaraGirada.peek() !== girada) {
+        camaraGirada.value = girada;
+        canvas.dataset['girada'] = String(girada);
+      }
       publicarJoystick(entrada);
       dibujar();
       medirRendimiento(dt);
@@ -483,10 +509,21 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
     const libre = derecha > 0 ? 1 - derecha : FRACCION_LIBRE;
     // Atributo para las pruebas e2e: la parte del ancho donde se centra la máquina.
     canvas.dataset['libre'] = libre.toFixed(2);
+    const datos = salaPorId(mostrada as Lugar);
     encuadre.acercar(
       poseDeEncuadre(camara.position, caja, camara.fov, camara.aspect, libre),
       libre,
+      limitesDeSala(datos.ancho, datos.fondo, datos.alto),
     );
+  });
+
+  // El botón «volver al encuadre» de la interfaz (sesión C) pide volver con `volverAlEncuadre()`.
+  let pedidosVistos = pedidoVolverEncuadre.peek();
+  const dejarDeSeguirPedidoVolver = effect(() => {
+    const pedidos = pedidoVolverEncuadre.value;
+    if (pedidos === pedidosVistos) return;
+    pedidosVistos = pedidos;
+    encuadre.volverAlInicio();
   });
 
   // Si la franja cambia con el panel abierto (se recoge con «Ver» o mientras la máquina se
@@ -601,7 +638,10 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
     dejarDeEscucharRetroalimentacion();
     dejarDeSeguirEncuadre();
     dejarDeSeguirFranja();
+    dejarDeSeguirPedidoVolver();
+    desconectarOrbita();
     encuadreActual.value = 'libre';
+    camaraGirada.value = false;
     dejarDeSeguirAudio();
     desconectarTactil();
     desconectarEscritorio();
