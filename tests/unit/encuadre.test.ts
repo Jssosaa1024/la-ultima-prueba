@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { salaPorId } from '../../src/content/salas';
 import {
-  cajaDe,
+  cajasDe,
   crearEncuadre,
   DURACION_ENCUADRE_S,
   FRACCION_LIBRE,
-  grupoDeMaquina,
   limitesDeSala,
-  MAQUINAS,
   ORBITA_ELEVACION_MAX,
   ORBITA_GIRO_MAX,
-  poseDeEncuadre,
   poseDeOrbita,
+  poseDeVista,
+  VISTAS,
+  vistaDeMaquina,
 } from '../../src/engine/jugador/encuadre';
 import { esDobleToque } from '../../src/input/orbita';
 import { construirSala } from '../../src/engine/salas/construir';
@@ -29,57 +29,135 @@ function camaraJugador(): PerspectiveCamera {
   return c;
 }
 
-describe('grupoDeMaquina', () => {
-  it('encuadra el grupo del objeto que se usó, o el primero', () => {
-    expect(grupoDeMaquina('s3-gimnasio', 's3-polea')).toContain('s3-polea');
-    expect(grupoDeMaquina('s3-gimnasio', 's3-reflector')).toContain('s3-postes');
-    expect(grupoDeMaquina('s3-gimnasio', null)).toContain('s3-postes');
-    expect(grupoDeMaquina('porteria', 'porteria-salida')).toBeNull();
+describe('vistaDeMaquina', () => {
+  it('cada etapa tiene su vista; con la sala resuelta, la última', () => {
+    expect(vistaDeMaquina('s3-gimnasio', 0)?.piezas).toContain('s3-postes');
+    expect(vistaDeMaquina('s3-gimnasio', 1)?.piezas).toContain('s3-reflector');
+    expect(vistaDeMaquina('s3-gimnasio', 2)?.piezas).toContain('s3-polea');
+    expect(vistaDeMaquina('s3-gimnasio', null)?.piezas).toContain('s3-polea');
+    expect(vistaDeMaquina('s2-laboratorio', 1)?.piezas).toContain('s2-tablero-2');
+    // Una sola vista sirve para las tres etapas.
+    expect(vistaDeMaquina('s1-cooperativa', 2)?.piezas).toContain('s1-etiquetadora');
+    expect(vistaDeMaquina('porteria', 0)).toBeNull();
   });
 
   it('cada pieza nombrada existe en su sala', () => {
-    for (const [lugar, grupos] of Object.entries(MAQUINAS)) {
+    for (const [lugar, vistas] of Object.entries(VISTAS)) {
       const ids = new Set(salaPorId(lugar as never).objetos.map((o) => o.id));
-      for (const id of (grupos ?? []).flat()) expect(ids.has(id), `${lugar}: ${id}`).toBe(true);
+      for (const v of vistas ?? []) {
+        for (const id of v.piezas) expect(ids.has(id), `${lugar}: ${id}`).toBe(true);
+      }
     }
   });
 
-  it('la caja de la etiquetadora sale de la sala armada', () => {
+  it('las cajas de la etiquetadora salen de la sala armada', () => {
     const { raiz } = construirSala(salaPorId('s1-cooperativa'));
     raiz.updateMatrixWorld(true);
-    const grupo = grupoDeMaquina('s1-cooperativa', 's1-palanca');
-    const caja = grupo ? cajaDe(raiz, grupo) : null;
-    expect(caja).not.toBeNull();
-    expect(caja?.containsPoint(new Vector3(0.55, 1.1, -0.6))).toBe(true);
+    const vista = vistaDeMaquina('s1-cooperativa', 0);
+    const cajas = vista ? cajasDe(raiz, vista.piezas, vista.puntos) : null;
+    expect(cajas).not.toBeNull();
+    expect(cajas?.some((c) => c.containsPoint(new Vector3(0.55, 1.1, -0.6)))).toBe(true);
   });
 });
 
-describe('poseDeEncuadre', () => {
+/** Dónde cae un punto en la pantalla con esa pose: x de 0 a 1 en la parte libre, y de −1 a 1. */
+function enPantalla(
+  pose: { posicion: Vector3; mira: Vector3 },
+  punto: Vector3,
+  aspecto: number,
+  libre: number,
+): { x: number; y: number; delante: boolean } {
+  const c = new PerspectiveCamera(70, aspecto * libre, 0.05, 50);
+  c.position.copy(pose.posicion);
+  c.lookAt(pose.mira);
+  c.updateMatrixWorld();
+  const p = punto.clone().project(c);
+  return { x: p.x, y: p.y, delante: p.z < 1 };
+}
+
+describe('poseDeVista', () => {
   const caja = new Box3(new Vector3(-0.3, 0.9, -1.2), new Vector3(0.3, 1.3, -0.8));
 
-  it('se acerca desde el lado del jugador y mira el centro de la máquina', () => {
-    const ojo = new Vector3(0, 1.6, 3);
-    const { posicion, mira } = poseDeEncuadre(ojo, caja, 70, 16 / 9, FRACCION_LIBRE);
-    expect(mira.toArray()).toEqual([0, 1.1, -1]);
-    expect(posicion.distanceTo(mira)).toBeLessThan(ojo.distanceTo(mira));
-    // Del mismo lado (+Z) y un poco por encima.
-    expect(posicion.z).toBeGreaterThan(mira.z);
-    expect(posicion.y).toBeGreaterThan(mira.y);
+  it('mira el centro desde el rumbo y la elevación pedidos', () => {
+    const { posicion, mira } = poseDeVista(caja, 90, 30, 70, 16 / 9, FRACCION_LIBRE);
+    expect(mira.distanceTo(new Vector3(0, 1.1, -1))).toBeLessThan(1e-9);
+    // Desde el este y desde arriba.
+    expect(posicion.x).toBeGreaterThan(mira.x + 0.3);
+    expect(Math.abs(posicion.z - mira.z)).toBeLessThan(1e-9);
+    const d = posicion.distanceTo(mira);
+    expect(Math.asin((posicion.y - mira.y) / d)).toBeCloseTo((30 * Math.PI) / 180, 5);
   });
 
-  it('la máquina cabe en la parte libre de la pantalla', () => {
-    const ojo = new Vector3(0, 1.6, 6);
-    const { posicion, mira } = poseDeEncuadre(ojo, caja, 70, 16 / 9, FRACCION_LIBRE);
-    const radio = caja.getSize(new Vector3()).length() / 2;
-    const medioH = Math.atan(Math.tan((35 * Math.PI) / 180) * (16 / 9) * FRACCION_LIBRE);
-    expect(Math.asin(radio / posicion.distanceTo(mira))).toBeLessThan(medioH);
+  it('toda la caja cabe en la parte libre de la pantalla', () => {
+    for (const [rumbo, elevacion] of [
+      [0, 20],
+      [62, 38],
+      [-80, 8],
+    ] as const) {
+      const larga = new Box3(new Vector3(-0.5, 0, -5.8), new Vector3(4.5, 3, 2.2));
+      const pose = poseDeVista(larga, rumbo, elevacion, 70, 740 / 360, 0.65);
+      for (let i = 0; i < 8; i++) {
+        const esquina = new Vector3(
+          i & 1 ? larga.max.x : larga.min.x,
+          i & 2 ? larga.max.y : larga.min.y,
+          i & 4 ? larga.max.z : larga.min.z,
+        );
+        const p = enPantalla(pose, esquina, 740 / 360, 0.65);
+        expect(p.delante).toBe(true);
+        expect(Math.abs(p.x), `${rumbo}: x`).toBeLessThanOrEqual(1);
+        expect(Math.abs(p.y), `${rumbo}: y`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
-  it('nunca se aleja: si el jugador ya está cerca, se queda a esa distancia', () => {
-    const ojo = new Vector3(0, 1.3, -0.55);
-    const { posicion, mira } = poseDeEncuadre(ojo, caja, 70, 16 / 9, FRACCION_LIBRE);
-    expect(posicion.distanceTo(mira)).toBeCloseTo(ojo.distanceTo(mira), 5);
+  it('si una pared queda en medio, se acerca sin salir de la sala', () => {
+    const sala = limitesDeSala(4, 4, 3);
+    const lejos = new Box3(new Vector3(-1.8, 0, -1.8), new Vector3(1.8, 2, -1));
+    const { posicion } = poseDeVista(lejos, 0, 20, 70, 16 / 9, FRACCION_LIBRE, sala);
+    expect(sala.containsPoint(posicion)).toBe(true);
   });
+});
+
+/**
+ * El encuadre de la etapa con la sala armada: la caja de lo que se pide mirar en la parte libre
+ * de un celular de 740 × 360 con el panel en franja, y la cámara dentro de la sala.
+ */
+describe('las vistas de las cinco salas', () => {
+  for (const [lugar, vistas] of Object.entries(VISTAS)) {
+    it(`${lugar}: lo que se pide mirar cabe en la pantalla`, () => {
+      const datos = salaPorId(lugar as never);
+      const { raiz } = construirSala(datos);
+      raiz.updateMatrixWorld(true);
+      const sala = limitesDeSala(datos.ancho, datos.fondo, datos.alto);
+      for (const v of vistas ?? []) {
+        const cajas = cajasDe(raiz, v.piezas, v.puntos);
+        expect(cajas).not.toBeNull();
+        if (!cajas) continue;
+        const pose = poseDeVista(cajas, v.rumbo, v.elevacion, 70, 740 / 360, 0.65, sala);
+        expect(sala.containsPoint(pose.posicion)).toBe(true);
+        // Cada esquina de cada pieza (y cada punto, como la punta de una sombra) en la pantalla,
+        // y lo que se ve centrado: sobra lo mismo a la izquierda que a la derecha.
+        let izquierda = Infinity;
+        let derecha = -Infinity;
+        for (const c of cajas) {
+          for (let i = 0; i < 8; i++) {
+            const esquina = new Vector3(
+              i & 1 ? c.max.x : c.min.x,
+              i & 2 ? c.max.y : c.min.y,
+              i & 4 ? c.max.z : c.min.z,
+            );
+            const q = enPantalla(pose, esquina, 740 / 360, 0.65);
+            expect(q.delante, lugar).toBe(true);
+            expect(Math.abs(q.x), `${lugar}: x`).toBeLessThanOrEqual(1);
+            expect(Math.abs(q.y), `${lugar}: y`).toBeLessThanOrEqual(1);
+            izquierda = Math.min(izquierda, q.x);
+            derecha = Math.max(derecha, q.x);
+          }
+        }
+        expect(Math.abs(izquierda + derecha), `${lugar}: centrado`).toBeLessThan(0.25);
+      }
+    });
+  }
 });
 
 describe('crearEncuadre', () => {
@@ -105,7 +183,13 @@ describe('crearEncuadre', () => {
     // La máquina queda corrida a la izquierda: el cuadro se mueve a la derecha.
     for (let i = 0; i < 60; i++) e.actualizar(DT, jugador);
     expect(llego.view?.enabled).toBe(true);
-    expect(llego.view?.offsetX).toBeCloseTo((1 - FRACCION_LIBRE) / 2, 2);
+    const vista = llego.view;
+    expect((vista?.offsetX ?? 0) / (vista?.fullWidth ?? 1)).toBeCloseTo(
+      (1 - FRACCION_LIBRE) / 2,
+      2,
+    );
+    // Sin estirar la escena: el aspecto sigue siendo el de la pantalla (16:9).
+    expect(llego.aspect).toBeCloseTo(16 / 9, 5);
     // La cámara del jugador no se movió.
     expect(jugador.position.toArray()).toEqual([0, 1.6, 2]);
 

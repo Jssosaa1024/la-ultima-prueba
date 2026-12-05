@@ -45,12 +45,12 @@ import { crearInteraccion } from './interaccion/interaccion';
 import type { Interaccion } from './interaccion/interaccion';
 import { aplicarACamara, girar } from './jugador/camara';
 import {
-  cajaDe,
+  cajasDe,
   crearEncuadre,
   FRACCION_LIBRE,
-  grupoDeMaquina,
   limitesDeSala,
-  poseDeEncuadre,
+  poseDeVista,
+  vistaDeMaquina,
 } from './jugador/encuadre';
 import type { Orientacion } from './jugador/camara';
 import { moverConColision } from './jugador/colision';
@@ -458,8 +458,12 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
       }
       if (encuadreActual.peek() !== encuadre.estado) {
         encuadreActual.value = encuadre.estado;
-        // Atributo para las pruebas e2e.
+        // Atributos para las pruebas e2e: el estado y, ya encuadrada, desde dónde se ve.
         canvas.dataset['encuadre'] = encuadre.estado;
+        const p = camaraDibujo.position;
+        if (encuadre.estado === 'encuadrada') {
+          canvas.dataset['vista'] = `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`;
+        } else delete canvas.dataset['vista'];
       }
       const girada = encuadre.girada && encuadre.estado !== 'libre';
       if (camaraGirada.peek() !== girada) {
@@ -489,17 +493,20 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
   // final, que tapan la escena, se detiene del todo: en un celular es batería y calor. Lo
   // mismo detrás del aviso de girar el teléfono (T41b).
   // El panel de una máquina abierto: la cámara se acerca a ella y la deja en la parte de la
-  // pantalla que el panel no tapa; al cerrarlo, vuelve a donde estaba. El grupo de piezas que
-  // se encuadra es el del objeto que se usó.
+  // pantalla que el panel no tapa; al cerrarlo, vuelve a donde estaba. Lo que se encuadra, y
+  // desde dónde, depende de la etapa en curso (correcciones del 5 dic).
   const dejarDeSeguirEncuadre = effect(() => {
     const abierto = panel.value === 'mecanismo';
     const raiz = cargador.actual?.raiz;
-    const grupo =
-      abierto && mostrada
-        ? grupoDeMaquina(mostrada, enfocado.peek()?.id ?? null, etapaActual.peek()?.etapa ?? 0)
+    const lugar = mostrada;
+    // La etapa en curso de esta sala; con la sala ya resuelta, `null` (se ve la última).
+    const enCurso = etapaActual.peek();
+    const vista =
+      abierto && lugar
+        ? vistaDeMaquina(lugar, enCurso?.sala === lugar ? enCurso.etapa : null)
         : null;
-    const caja = grupo && raiz ? cajaDe(raiz, grupo) : null;
-    if (!caja) {
+    const cajas = vista && raiz ? cajasDe(raiz, vista.piezas, vista.puntos) : null;
+    if (!cajas || !lugar || !vista) {
       encuadre.volver();
       return;
     }
@@ -509,11 +516,12 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
     const libre = derecha > 0 ? 1 - derecha : FRACCION_LIBRE;
     // Atributo para las pruebas e2e: la parte del ancho donde se centra la máquina.
     canvas.dataset['libre'] = libre.toFixed(2);
-    const datos = salaPorId(mostrada as Lugar);
+    const datos = salaPorId(lugar);
+    const limites = limitesDeSala(datos.ancho, datos.fondo, datos.alto);
     encuadre.acercar(
-      poseDeEncuadre(camara.position, caja, camara.fov, camara.aspect, libre),
+      poseDeVista(cajas, vista.rumbo, vista.elevacion, camara.fov, camara.aspect, libre, limites),
       libre,
-      limitesDeSala(datos.ancho, datos.fondo, datos.alto),
+      limites,
     );
   });
 
