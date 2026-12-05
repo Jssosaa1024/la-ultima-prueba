@@ -44,6 +44,11 @@ interface Props {
      * panel no está en franja (en vertical). Se avisa al abrir y al cambiar de tamaño.
      */
     alMedir: (derecha: number) => void;
+    /**
+     * Lo que va sobre la escena, a la izquierda de la columna (el aviso de la cámara y el botón
+     * para volver al encuadre). El fondo no recibe toques: cada botón los pide.
+     */
+    escena?: ComponentChildren;
   };
   children: ComponentChildren;
 }
@@ -314,6 +319,7 @@ export default function Dialogo({
           </footer>
         )}
       </div>
+      {franja?.escena}
       {recogido && (
         <div class="dialogo-pestana" onKeyDown={(e) => e.key === 'Escape' && alCerrar()}>
           {franja.pestana}

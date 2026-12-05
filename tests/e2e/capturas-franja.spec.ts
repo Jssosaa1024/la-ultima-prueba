@@ -116,8 +116,18 @@ async function columnaSana(panel: Locator, que: string): Promise<void> {
   for (const boton of await panel.locator('.dialogo-cabecera button, .dialogo-pie button').all()) {
     await expect(boton, `${que}: botón fuera de la pantalla`).toBeInViewport({ ratio: 1 });
   }
-  if (medida.desborde > 1) await expect(panel.locator('.dialogo-barra-pulgar')).toBeVisible();
-  else await expect(panel.locator('.dialogo-barra')).toHaveCount(0);
+  // La barra aparece si y solo si el cuerpo se desplaza (se mide todo en el mismo instante).
+  await expect
+    .poll(
+      () =>
+        panel.evaluate((d) => {
+          const cuerpo = d.querySelector('.dialogo-cuerpo');
+          const desborde = cuerpo ? cuerpo.scrollHeight - cuerpo.clientHeight : 0;
+          return desborde > 1 === (d.querySelector('.dialogo-barra-pulgar') !== null);
+        }),
+      { message: `${que}: la barra fina no corresponde a lo que se desplaza` },
+    )
+    .toBe(true);
 }
 
 /** Cuánto del ancho tapa el panel y cuánto se desplaza su cuerpo. */
@@ -197,6 +207,10 @@ for (const m of MAQUINAS) {
     await panel.getByRole('button', { name: m.accionar }).click();
     await expect(panel).toBeVisible();
     await expect(pestana).toHaveCount(0);
+    // Mientras la máquina se mueve, el panel lo dice; luego aparece lo que pasó.
+    await expect(panel.getByText('La máquina está trabajando')).toHaveCount(0, {
+      timeout: 40_000,
+    });
     const respuesta = panel
       .locator('.respuesta, .mecanismo-resuelta')
       .filter({ visible: true })

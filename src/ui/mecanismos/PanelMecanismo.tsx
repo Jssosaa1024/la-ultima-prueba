@@ -20,6 +20,7 @@ import { aliasDe, textoCuenta, textoEsperaD } from '../coop/textos';
 import { anotacionDeEtapa } from '../cuaderno/descubrimientos';
 import Dialogo from '../paneles/Dialogo';
 import { SeccionPistas } from '../pistas/Pistas';
+import AvisoCamara from './marco/AvisoCamara';
 import { msRecogido } from './marco/recoger';
 import type { PropsPanel } from './marco/tipos';
 import { vistaDelPanel } from './marco/vista';
@@ -166,6 +167,7 @@ export default function PanelMecanismo() {
             Controles
           </button>
         ),
+        escena: <AvisoCamara derecha={recogido ? 0 : ancho} />,
       }}
     >
       {cuerpo}

@@ -186,6 +186,65 @@
   margin: 10px 0 0;
 }
 
+/*
+ * Sobre la escena, a la izquierda de la columna (correcciones del 5 dic): el aviso de la cámara
+ * y el botón para volver al encuadre. Solo en franja; no tapan el arrastre.
+ */
+.camara-escena {
+  display: none;
+}
+
+@media (orientation: landscape) {
+  .dialogo-fondo-franja .camara-escena {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Abajo, para no tapar la máquina, y por encima del nombre del objeto en la mano. */
+  .camara-aviso {
+    position: absolute;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    left: 50%;
+    width: max-content;
+    max-width: 90%;
+    margin: 0;
+    padding: 8px 16px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: rgb(10 8 6 / 78%);
+    color: var(--tema-claro);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+    animation: camara-aviso-entra 300ms ease-out both;
+  }
+
+  .camara-volver {
+    position: absolute;
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    min-height: 44px;
+    pointer-events: auto;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 50%);
+  }
+}
+
+@keyframes camara-aviso-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (orientation: landscape) and (prefers-reduced-motion: reduce) {
+  .camara-aviso {
+    animation: none;
+  }
+}
+
 @media (orientation: landscape) {
   .dialogo-fondo-franja .mecanismo-contenido {
     display: flex;

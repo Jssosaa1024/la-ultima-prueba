@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import {
+  arrastrar,
   caminarHasta,
   continuarEn,
   mirarHacia,
@@ -221,3 +222,47 @@ for (const [n, partida] of [
     }
   });
 }
+
+test('cámara libre: el aviso sale la primera vez y el botón vuelve al encuadre', async ({
+  page,
+}, info) => {
+  const t = await tamano(page, info);
+  const conDedo = info.project.use.hasTouch === true;
+  const panel = await abrir(page, info, ETIQUETADORA);
+  const canvas = page.getByLabel('Escena del juego');
+  await expect(canvas).toHaveAttribute('data-encuadre', 'encuadrada');
+  const aviso = page.getByRole('status').filter({ hasText: 'Arrastra para girar la cámara' });
+  await expect(aviso).toBeVisible();
+  await capturar(page, info, `camara-aviso-${t}`);
+  // El aviso va sobre la escena, a la izquierda del panel, y no tapa el arrastre.
+  const [cajaAviso, cajaPanel] = await Promise.all([aviso.boundingBox(), panel.boundingBox()]);
+  expect((cajaAviso?.x ?? 0) + (cajaAviso?.width ?? 0)).toBeLessThanOrEqual(cajaPanel?.x ?? 0);
+
+  const caja = await canvas.boundingBox();
+  if (!caja) throw new Error('sin canvas');
+  const y = caja.y + caja.height * 0.5;
+  await arrastrar(
+    page,
+    { x: caja.x + caja.width * 0.15, y },
+    { x: caja.x + caja.width * 0.4, y: y - caja.height * 0.1 },
+    conDedo,
+  );
+  await expect(canvas).toHaveAttribute('data-girada', 'true');
+  await expect(aviso).toHaveCount(0);
+  const volver = page.getByRole('button', { name: 'Volver al encuadre' });
+  await expect(volver).toBeInViewport({ ratio: 1 });
+  await capturar(page, info, `camara-girada-${t}`);
+  await volver.click();
+  await expect(canvas).toHaveAttribute('data-girada', 'false');
+  await expect(volver).toHaveCount(0);
+
+  // Al abrir otra vez el panel, el aviso ya no sale.
+  await panel.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(panel).toHaveCount(0);
+  await tocarObjeto(page, caja, ETIQUETADORA.punto, conDedo, ETIQUETADORA.usar);
+  await page.getByRole('button', { name: ETIQUETADORA.usar }).click();
+  await expect(panel).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-encuadre', 'encuadrada');
+  await page.waitForTimeout(500);
+  await expect(aviso).toHaveCount(0);
+});
