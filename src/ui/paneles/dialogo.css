@@ -201,13 +201,20 @@
 /*
  * Panel en franja (correcciones del 25 nov): en horizontal, una columna a la derecha de no más
  * del 35 % del ancho, de arriba abajo y sin desplazarse. La escena se ve a su izquierda: el
- * fondo no se oscurece (la linterna tampoco), pero sigue tapando los toques.
+ * fondo no se oscurece (la linterna tampoco). Desde las correcciones del 5 dic tampoco tapa
+ * los toques: arrastrar sobre la escena gira la cámara alrededor de la máquina (sesión A).
  */
 @media (orientation: landscape) {
   .dialogo-fondo-franja {
     place-items: stretch end;
     padding: 0 env(safe-area-inset-right) 0 0;
     background: rgb(10 8 6 / 0%);
+    pointer-events: none;
+  }
+
+  .dialogo-fondo-franja .dialogo,
+  .dialogo-fondo-franja .dialogo-pestana {
+    pointer-events: auto;
   }
 
   .dialogo-fondo-franja .dialogo {
