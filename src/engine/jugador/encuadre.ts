@@ -3,7 +3,9 @@
  *
  * Al abrir el panel de una máquina, la cámara se acerca suave y deja la máquina en la parte de
  * la pantalla que el panel no tapa (los dos tercios izquierdos, o lo que diga `franja`); al
- * cerrarlo, vuelve a donde estaba. Con `prefers-reduced-motion`, corte directo.
+ * cerrarlo, vuelve a donde estaba. Con `prefers-reduced-motion`, corte directo. Desde las
+ * correcciones del 5 dic, cada etapa tiene su punto de vista (`VISTAS`), el mismo venga de
+ * donde venga el jugador.
  *
  * Se dibuja con una cámara aparte: la del jugador no se mueve. Así su posición, sus choques, lo
  * que toca, su pose en el cooperativo y los atributos de las e2e siguen siendo los del jugador.
@@ -18,12 +20,10 @@ import type { EstadoEncuadre } from '../../signals/motor';
 export const DURACION_ENCUADRE_S = 0.6;
 /** Parte del ancho que queda libre si el panel no dice otra cosa: los dos tercios izquierdos. */
 export const FRACCION_LIBRE = 2 / 3;
-/** Aire alrededor de la máquina. */
-const MARGEN = 1.2;
+/** Aire alrededor de lo que se encuadra en cada etapa (`poseDeVista`). */
+const MARGEN_VISTA = 1.12;
 /** Nunca más cerca que esto del centro de la máquina. */
 const DISTANCIA_MIN = 0.7;
-/** Se mira la máquina un poco desde arriba. */
-const ELEVACION = (22 * Math.PI) / 180;
 
 /*
  * Cámara libre durante el ejercicio (correcciones del 5 dic): con la máquina encuadrada, el
@@ -44,81 +44,175 @@ export const DURACION_VUELTA_S = 0.45;
 export const MARGEN_PAREDES = 0.25;
 
 /**
- * Las piezas que forman la máquina de cada sala, por grupos. El grupo que se encuadra es el del
- * objeto que se usó; si el objeto no está en ninguno, el de la etapa en curso (o el último).
- * En la sala 2 hay un grupo por estación; en la 3, los postes y, aparte, la polea.
+ * Lo que se encuadra en cada etapa y desde dónde (correcciones del 5 dic): que se vea lo que el
+ * ejercicio pide mirar. `piezas` son ids de `salas.json`; `puntos`, lo que no es una pieza pero
+ * tiene que verse (las sombras en el piso). `rumbo` es desde dónde se mira, en grados: 0 desde
+ * el sur (+Z, la puerta de cada sala), 90 desde el este (+X) y −90 desde el oeste. `elevacion`,
+ * cuánto se mira desde arriba, también en grados.
  */
-export const MAQUINAS: Partial<Record<Lugar, readonly (readonly string[])[]>> = {
-  's1-cooperativa': [['s1-etiquetadora', 's1-palanca']],
-  's2-laboratorio': ESTACIONES.map(piezasDeEstacion),
-  's3-gimnasio': [
-    ['s3-postes', 's3-sensores', 's3-reflector'],
-    ['s3-polea', 's3-cinta-metrica'],
-  ],
-  's4-biblioteca': [['s4-carritos', 's4-pila-libros']],
-  's5-rectoria': [['s5-urna', 's5-dispensadores', 's5-simulador', 's5-ver-parejas']],
-};
-
-export function grupoDeMaquina(
-  lugar: Lugar,
-  objeto: string | null,
-  etapa = 0,
-): readonly string[] | null {
-  const grupos = MAQUINAS[lugar];
-  if (!grupos) return null;
-  const delObjeto = grupos.find((g) => objeto !== null && g.includes(objeto));
-  return delObjeto ?? grupos[Math.min(etapa, grupos.length - 1)] ?? null;
+export interface VistaDeMaquina {
+  piezas: readonly string[];
+  puntos?: readonly (readonly [number, number, number])[];
+  rumbo: number;
+  elevacion: number;
 }
 
-/** La caja que envuelve esas piezas en la sala, o `null` si no hay ninguna. */
-export function cajaDe(raiz: Object3D, ids: readonly string[]): Box3 | null {
-  const caja = new Box3();
-  const parte = new Box3();
-  for (const id of ids) {
-    const o = raiz.getObjectByName(id);
-    if (!o) continue;
-    parte.setFromObject(o);
-    if (!parte.isEmpty()) caja.union(parte);
-  }
-  return caja.isEmpty() ? null : caja;
+/** La sala 2 tiene una estación por etapa: tanques, tablero y palanca, mirados de frente. */
+const vistaDeEstacion = (piezas: readonly string[]): VistaDeMaquina => ({
+  piezas,
+  rumbo: 0,
+  elevacion: 24,
+});
+
+/** Una vista por etapa; si hay menos vistas que etapas, la última sirve para las que faltan. */
+export const VISTAS: Partial<Record<Lugar, readonly VistaDeMaquina[]>> = {
+  's1-cooperativa': [{ piezas: ['s1-etiquetadora', 's1-palanca'], rumbo: 15, elevacion: 24 }],
+  's2-laboratorio': ESTACIONES.map((e) => vistaDeEstacion(piezasDeEstacion(e))),
+  's3-gimnasio': [
+    // El reflector, los postes y sus sombras hasta los sensores: desde el sureste y
+    // desde arriba, para que la sombra se vea entera en el piso y el reflector no quede detrás
+    // de los postes.
+    ...[0, 1].map(() => ({
+      piezas: ['s3-postes', 's3-sensores', 's3-reflector'],
+      puntos: [
+        [2, 0, 2.2],
+        [4.5, 0, 2.2],
+      ] as const,
+      rumbo: 40,
+      elevacion: 32,
+    })),
+    // El marcador allá arriba, su sombra en el piso junto a la pared, la polea y el gancho.
+    {
+      piezas: ['s3-polea', 's3-marcador'],
+      puntos: [
+        [9.6, 0, -3.5],
+        [9.6, 0, 0],
+      ],
+      rumbo: -80,
+      elevacion: 18,
+    },
+  ],
+  's4-biblioteca': [{ piezas: ['s4-carritos'], rumbo: 0, elevacion: 30 }],
+  // La urna y sus fichas, los dispensadores y la mano que baja del techo.
+  's5-rectoria': [
+    {
+      piezas: ['s5-urna', 's5-dispensadores', 's5-simulador', 's5-ver-parejas'],
+      rumbo: 0,
+      elevacion: 32,
+    },
+  ],
+};
+
+/** La vista de la etapa en curso; con la sala ya resuelta, la última. */
+export function vistaDeMaquina(lugar: Lugar, etapa: number | null): VistaDeMaquina | null {
+  const vistas = VISTAS[lugar];
+  if (!vistas || vistas.length === 0) return null;
+  const i = etapa === null ? vistas.length - 1 : Math.min(Math.max(0, etapa), vistas.length - 1);
+  return vistas[i] ?? null;
 }
 
 /**
- * Dónde se pone la cámara para ver la máquina entera en la parte libre de la pantalla: del lado
- * desde el que la mira el jugador, un poco desde arriba, y nunca más lejos de lo que ya estaba.
+ * Las cajas de esas piezas en la sala, una por pieza, más un punto por cada uno de `puntos`; o
+ * `null` si no hay ninguna pieza. Van por separado y no en una sola caja: los postes, los
+ * sensores y el reflector de la sala 3 en una caja dejaban esquinas vacías de varios metros, y
+ * la cámara se alejaba para meterlas en el cuadro (correcciones del 5 dic).
  */
-export function poseDeEncuadre(
-  ojo: Vector3,
-  caja: Box3,
+export function cajasDe(
+  raiz: Object3D,
+  ids: readonly string[],
+  puntos: readonly (readonly [number, number, number])[] = [],
+): Box3[] | null {
+  const cajas: Box3[] = [];
+  for (const id of ids) {
+    const o = raiz.getObjectByName(id);
+    if (!o) continue;
+    const parte = new Box3().setFromObject(o);
+    if (!parte.isEmpty()) cajas.push(parte);
+  }
+  if (cajas.length === 0) return null;
+  for (const [x, y, z] of puntos) {
+    const punto = new Vector3(x, y, z);
+    cajas.push(new Box3(punto, punto.clone()));
+  }
+  return cajas;
+}
+
+/** Las ocho esquinas de cada caja. */
+function esquinasDe(cajas: readonly Box3[]): Vector3[] {
+  const esquinas: Vector3[] = [];
+  for (const c of cajas) {
+    for (let i = 0; i < 8; i++) {
+      esquinas.push(
+        new Vector3(
+          i & 1 ? c.max.x : c.min.x,
+          i & 2 ? c.max.y : c.min.y,
+          i & 4 ? c.max.z : c.min.z,
+        ),
+      );
+    }
+  }
+  return esquinas;
+}
+
+/**
+ * Dónde se pone la cámara para ver todas las cajas en la parte libre de la pantalla, mirando
+ * desde `rumbo` y `elevacion` (en grados). Se calcula con las esquinas de cada caja, no con una
+ * esfera: así una máquina larga (los postes y sus sombras) no deja la cámara lejísimos. La
+ * cámara mira al centro de lo que se ve (no al de la caja que lo envuelve), para que sobre lo
+ * mismo a los dos lados. Si una pared, el piso o el techo (`limites`) quedan en medio, la
+ * cámara se acerca.
+ */
+export function poseDeVista(
+  cajas: Box3 | readonly Box3[],
+  rumbo: number,
+  elevacion: number,
   fovVerticalGrados: number,
   aspecto: number,
   libre: number,
+  limites: Box3 | null = null,
 ): { posicion: Vector3; mira: Vector3 } {
-  const mira = caja.getCenter(new Vector3());
-  const radio = caja.getSize(new Vector3()).length() / 2;
+  const esquinas = esquinasDe(cajas instanceof Box3 ? [cajas] : cajas);
+  const r = (rumbo * Math.PI) / 180;
+  const e = (elevacion * Math.PI) / 180;
+  // De la máquina hacia la cámara.
+  const atras = new Vector3(Math.cos(e) * Math.sin(r), Math.sin(e), Math.cos(e) * Math.cos(r));
+  const adelante = atras.clone().negate();
+  const derecha = new Vector3().crossVectors(adelante, new Vector3(0, 1, 0)).normalize();
+  const arriba = new Vector3().crossVectors(derecha, adelante);
+  // El centro de lo que se ve, de frente: a medio camino entre los extremos a lo ancho, a lo
+  // alto y a lo hondo.
+  const centro = new Box3().setFromPoints(esquinas).getCenter(new Vector3());
+  const rango = (eje: Vector3): number => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const q of esquinas) {
+      const d = q.dot(eje);
+      min = Math.min(min, d);
+      max = Math.max(max, d);
+    }
+    return (min + max) / 2 - centro.dot(eje);
+  };
+  const mira = centro
+    .clone()
+    .addScaledVector(derecha, rango(derecha))
+    .addScaledVector(arriba, rango(arriba))
+    .addScaledVector(adelante, rango(adelante));
   const medioV = (fovVerticalGrados * Math.PI) / 360;
-  const medioH = Math.atan(Math.tan(medioV) * aspecto * libre);
-  const ideal = (radio * MARGEN) / Math.sin(Math.min(medioV, medioH));
-  const actual = ojo.distanceTo(mira);
-  // Se acerca hasta la distancia ideal (no menos de 70 cm), pero nunca se aleja.
-  const distancia = Math.min(actual, Math.max(DISTANCIA_MIN, ideal));
-  let dx = ojo.x - mira.x;
-  let dz = ojo.z - mira.z;
-  const largo = Math.hypot(dx, dz);
-  if (largo < 1e-6) {
-    dx = 0;
-    dz = 1;
-  } else {
-    dx /= largo;
-    dz /= largo;
+  const tanV = Math.tan(medioV) / MARGEN_VISTA;
+  const tanH = (Math.tan(medioV) * aspecto * libre) / MARGEN_VISTA;
+  let distancia = DISTANCIA_MIN;
+  const esquina = new Vector3();
+  for (const q of esquinas) {
+    esquina.subVectors(q, mira);
+    const fondo = esquina.dot(adelante);
+    distancia = Math.max(
+      distancia,
+      Math.abs(esquina.dot(derecha)) / tanH - fondo,
+      Math.abs(esquina.dot(arriba)) / tanV - fondo,
+    );
   }
-  const horizontal = distancia * Math.cos(ELEVACION);
-  const posicion = new Vector3(
-    mira.x + dx * horizontal,
-    mira.y + distancia * Math.sin(ELEVACION),
-    mira.z + dz * horizontal,
-  );
-  return { posicion, mira };
+  const lejos = mira.clone().addScaledVector(atras, distancia);
+  return { posicion: poseDeOrbita(lejos, mira, 0, 0, limites), mira };
 }
 
 /** Sube rápido y llega despacio. */
@@ -319,7 +413,11 @@ export function crearEncuadre(movimientoReducido: () => boolean): Encuadre {
       vista.far = jugador.far;
       vista.aspect = jugador.aspect;
       // La máquina queda en el centro de la parte libre: el cuadro se corre a la izquierda.
-      vista.setViewOffset(1, 1, corrimiento * e, 0, 1, 1);
+      // `setViewOffset` también fija `aspect = anchoTotal / altoTotal`: el ancho total tiene que
+      // ser el aspecto de la pantalla. Con (1, 1, …) la escena se veía estirada a lo ancho y
+      // de cada máquina cabía la mitad (correcciones del 5 dic).
+      const a = jugador.aspect;
+      vista.setViewOffset(a, 1, corrimiento * e * a, 0, a, 1);
       vista.updateProjectionMatrix();
       vista.updateMatrixWorld();
       return vista;
