@@ -89,8 +89,11 @@ test('«Tiempo cumplido»: Don Efraín mira la pantalla apagada', async ({ page 
   const canvas = canvasDe(page);
   // Los tres primeros planos (15,5 s) no lo muestran.
   await expect(canvas).not.toHaveAttribute('data-efrain', /.+/);
-  // El cuarto plano empieza a los 15,5 s.
-  await page.waitForTimeout(18_000);
+  // El cuarto plano empieza 3,5 s después de la tarjeta de la migración (el segundo plano).
+  const migracion = escena.locator('[data-tarjeta="migracion"]');
+  await expect(migracion).toBeVisible({ timeout: 20_000 });
+  await expect(migracion).toHaveCount(0, { timeout: 20_000 });
+  await page.waitForTimeout(5000);
   await capturar(page, info, `efrain-tiempo-${t}`);
   await expect(canvas).toHaveAttribute('data-efrain', 'visible');
 });
