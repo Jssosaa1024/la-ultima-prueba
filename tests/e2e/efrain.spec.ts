@@ -49,6 +49,7 @@ const canvasDe = (page: Page) => page.getByLabel('Escena del juego');
 test('«El legado»: Don Efraín es el personaje del paquete y gira la cabeza al decir «Ese era yo»', async ({
   page,
 }, info) => {
+  const t = await tamano(page, info);
   const conDedo = info.project.use.hasTouch === true;
   const caja = await continuarEn(page, {
     sala: 's5-rectoria',
@@ -56,7 +57,6 @@ test('«El legado»: Don Efraín es el personaje del paquete y gira la cabeza al
     lugar: 'porteria',
     grabaciones: ['grab-1', 'grab-2', 'grab-3'],
   });
-  const t = await tamano(page, info);
   await abrirLaPuertaDeSalida(page, caja, conDedo);
   await page
     .getByRole('dialog', { name: 'Puerta de salida' })
@@ -82,8 +82,8 @@ test('«El legado»: Don Efraín es el personaje del paquete y gira la cabeza al
 });
 
 test('«Tiempo cumplido»: Don Efraín mira la pantalla apagada', async ({ page }, info) => {
-  await continuarEn(page, { sala: 's1-cooperativa', lugar: 'porteria', restanteMs: 2_000 });
   const t = await tamano(page, info);
+  await continuarEn(page, { sala: 's1-cooperativa', lugar: 'porteria', restanteMs: 2_000 });
   const escena = page.getByRole('region', { name: 'Final: Tiempo cumplido' });
   await expect(escena).toBeVisible({ timeout: 15_000 });
   const canvas = canvasDe(page);
