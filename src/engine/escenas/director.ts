@@ -1,23 +1,23 @@
 /**
  * Director de las escenas de la historia (Historia A): mueve una cámara propia por la portería
  * según los planos de `content/escenas.ts` y pone lo que la escena necesita y la sala no tiene:
- * Don Efraín (una silueta a contraluz con gorra), la pantalla encima del casillero y la luz de
- * la calle cuando la puerta de salida está abierta.
+ * Don Efraín, la pantalla encima del casillero y la luz de la calle cuando la puerta de salida
+ * está abierta.
  *
- * Todo es geometría por código (unas siete draw calls, menos de 1.500 triángulos) y se libera
- * con `liberar()` al terminar la escena: nada se descarga. La cámara del jugador no se toca.
+ * Don Efraín es un personaje del paquete CC0 de los estudiantes (`efrain.ts`, correcciones del
+ * 5 dic, tarde): llega con `opciones.efrain` mientras empieza la escena y, si no ha llegado o no
+ * se pudo cargar, no está (la intro no lo pide). La pantalla y la luz son geometría por código
+ * (cinco draw calls). Todo se libera con `liberar()` al terminar la escena. La cámara del
+ * jugador no se toca.
  */
 import {
   BoxGeometry,
-  CapsuleGeometry,
-  CylinderGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PerspectiveCamera,
   PlaneGeometry,
-  SphereGeometry,
 } from 'three';
 import type { Object3D } from 'three';
 import {
@@ -33,6 +33,8 @@ import {
 import { liberarObjeto } from '../carga/liberar';
 import { aplicarACamara } from '../jugador/camara';
 import { sonar } from '../audio/eventos';
+import { giroDeCabeza } from './efrain';
+import type { Efrain as ModeloEfrain } from './efrain';
 
 /** Más cerrado que la cámara del jugador (70°): se ve como un plano de cine. */
 const FOV_ESCENA = 58;
@@ -52,6 +54,11 @@ export interface Director {
   readonly camara: PerspectiveCamera;
   /** Pone la escena en el instante `ms` (`performance.now()`). Devuelve dónde está la cámara. */
   actualizar(ms: number, aspecto: number): { x: number; z: number };
+  /**
+   * Don Efraín en el plano actual: `''` si el plano no lo pide, `cargando` si lo pide y aún no
+   * llega (o no se pudo cargar) y `visible`. Para las e2e (`data-efrain`).
+   */
+  readonly efrain: '' | 'cargando' | 'visible';
   liberar(): void;
 }
 
@@ -65,26 +72,11 @@ export interface OpcionesDirector {
   reducido: () => boolean;
   /** Para las pruebas: sin sonidos. */
   sonar?: typeof sonar;
-}
-
-/** Silueta de Don Efraín: cuerpo, cabeza y gorra con visera. Mira hacia +Z del grupo. */
-function crearEfrain(): { grupo: Group; gorra: Group } {
-  const grupo = new Group();
-  grupo.name = 'escena-efrain';
-  const ropa = new MeshLambertMaterial({ color: 0x1f2633 });
-  const piel = new MeshLambertMaterial({ color: 0x5b4636 });
-  const azul = new MeshLambertMaterial({ color: 0x22355a });
-  const cuerpo = new Mesh(new CapsuleGeometry(0.21, 0.83, 4, 10), ropa);
-  cuerpo.position.y = 0.21 + 0.83 / 2 + 0.06;
-  const cabeza = new Mesh(new SphereGeometry(0.13, 12, 8), piel);
-  cabeza.position.y = 1.5;
-  const gorra = new Group();
-  const copa = new Mesh(new CylinderGeometry(0.135, 0.14, 0.08, 12), azul);
-  const visera = new Mesh(new BoxGeometry(0.18, 0.02, 0.13), azul);
-  visera.position.set(0, -0.03, 0.13);
-  gorra.add(copa, visera);
-  grupo.add(cuerpo, cabeza, gorra);
-  return { grupo, gorra };
+  /**
+   * Descarga a Don Efraín. Se llama solo si algún plano de la escena lo pide; el director se
+   * queda con él y lo libera al terminar.
+   */
+  efrain?: () => Promise<ModeloEfrain | null>;
 }
 
 /** La pantalla de la portería: un monitor sobre el casillero; el vidrio cambia de color. */
@@ -121,16 +113,36 @@ export function crearDirector(o: OpcionesDirector): Director {
   const camara = new PerspectiveCamera(FOV_ESCENA, 1, 0.05, 50);
   const props = new Group();
   props.name = 'escena-props';
-  const efrain = crearEfrain();
   const pantalla = crearPantalla();
   const luz = crearLuzPuerta();
-  props.add(efrain.grupo, pantalla.grupo, luz);
+  props.add(pantalla.grupo, luz);
   o.raiz.add(props);
+
+  let planoAnterior = -1;
+  let planoSonado = -1;
+  let enPlano: Plano | null = null;
+  // Don Efraín llega aparte (un GLB): mientras tanto, no está.
+  let efrain: ModeloEfrain | null = null;
+  let liberado = false;
+  if (o.efrain && escena.planos.some((p) => p.efrain)) {
+    void o.efrain().then((cargado) => {
+      if (!cargado) return;
+      if (liberado) {
+        cargado.liberar();
+        return;
+      }
+      efrain = cargado;
+      efrain.raiz.visible = false;
+      props.add(efrain.raiz);
+      // Se acomoda en el siguiente cuadro, en el plano en que vaya.
+      planoAnterior = -1;
+    });
+  }
+  let anteriorMs = NaN;
 
   // La puerta de salida (su modelo) se esconde cuando está abierta; al terminar, vuelve.
   const puerta = o.raiz.getObjectByName('porteria-salida') ?? null;
   const puertaVisible = puerta?.visible ?? true;
-  let planoAnterior = -1;
 
   const aplicarPlano = (p: Plano): void => {
     pantalla.vidrio.color.setHex(COLOR_PANTALLA[p.pantalla ?? 'apagada']);
@@ -138,20 +150,13 @@ export function crearDirector(o: OpcionesDirector): Director {
     luz.visible = p.puerta === true;
     if (puerta) puerta.visible = p.puerta === true ? false : puertaVisible;
     const e = p.efrain ?? null;
-    efrain.grupo.visible = e !== null;
-    if (e) {
-      efrain.grupo.position.set(e.x, 0, e.z);
-      efrain.grupo.rotation.y = Math.atan2(e.mira[0] - e.x, e.mira[1] - e.z);
-      // Con la gorra puesta, en la cabeza; sin ella, en la mano, a la altura de la cintura.
-      if (e.gorra) {
-        efrain.gorra.position.set(0, 1.63, 0);
-        efrain.gorra.rotation.set(0, 0, 0);
-      } else {
-        efrain.gorra.position.set(0.27, 0.86, 0.08);
-        efrain.gorra.rotation.set(Math.PI / 2.4, 0, 0);
+    if (efrain) {
+      efrain.raiz.visible = e !== null;
+      if (e) {
+        efrain.raiz.position.set(e.x, 0, e.z);
+        efrain.raiz.rotation.y = Math.atan2(e.mira[0] - e.x, e.mira[1] - e.z);
       }
     }
-    if (p.sonido) tocar(p.sonido);
   };
 
   return {
@@ -166,11 +171,37 @@ export function crearDirector(o: OpcionesDirector): Director {
         avance: 1,
       };
       if (en.indice !== planoAnterior) {
+        // El sonido, solo al empezar el plano (no cuando llega Don Efraín).
+        if (en.indice !== planoSonado) {
+          planoSonado = en.indice;
+          if (en.plano.sonido) tocar(en.plano.sonido);
+        }
         planoAnterior = en.indice;
         aplicarPlano(en.plano);
       }
-      const toma = tomaEn(en.plano, en.avance, o.reducido());
+      enPlano = en.plano;
+      const reducido = o.reducido();
+      const toma = tomaEn(en.plano, en.avance, reducido);
       camara.position.set(toma.pos[0], toma.pos[1], toma.pos[2]);
+      const e = en.plano.efrain ?? null;
+      if (efrain && e) {
+        const dt = Number.isNaN(anteriorMs)
+          ? 0
+          : Math.min(0.1, Math.max(0, (ms - anteriorMs) / 1000));
+        const giro = e.giraCabeza
+          ? giroDeCabeza(
+              e.x,
+              e.z,
+              efrain.raiz.rotation.y,
+              toma.pos[0],
+              toma.pos[2],
+              en.avance * en.plano.dura,
+              reducido,
+            )
+          : 0;
+        efrain.actualizar(dt, giro);
+      }
+      anteriorMs = ms;
       aplicarACamara(camara, orientacionHacia(toma.pos, toma.mira));
       if (camara.aspect !== aspecto) {
         camara.aspect = aspecto;
@@ -178,7 +209,14 @@ export function crearDirector(o: OpcionesDirector): Director {
       }
       return { x: toma.pos[0], z: toma.pos[2] };
     },
+    get efrain() {
+      if (!enPlano?.efrain) return '';
+      return efrain?.raiz.visible ? 'visible' : 'cargando';
+    },
     liberar() {
+      liberado = true;
+      efrain?.liberar();
+      efrain = null;
       if (puerta) puerta.visible = puertaVisible;
       props.removeFromParent();
       liberarObjeto(props);

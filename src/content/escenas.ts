@@ -70,12 +70,16 @@ export type SonidoEscena = 'puerta-cerrada' | 'puerta' | 'clac' | 'casilleros' |
 /** Cómo está la pantalla de la portería (encima del casillero). */
 export type EstadoPantalla = 'apagada' | 'encendida' | 'copiando' | 'borrada';
 
-/** Don Efraín: dónde está parado (en el piso), hacia qué punto mira y si tiene la gorra puesta. */
+/**
+ * Don Efraín: dónde está parado (en el piso) y hacia qué punto mira. `giraCabeza`: durante el
+ * plano gira despacio la cabeza hacia la cámara (su gesto en «El legado»). El modelo del paquete
+ * CC0 lleva la gorra pegada a la cabeza: no se la puede quitar (correcciones del 5 dic, tarde).
+ */
 export interface Efrain {
   x: number;
   z: number;
   mira: readonly [number, number];
-  gorra: boolean;
+  giraCabeza?: boolean;
 }
 
 export interface Plano {
@@ -212,7 +216,7 @@ const EL_LEGADO: Escena = {
       puerta: true,
       pantalla: 'copiando',
       sonido: 'puerta',
-      efrain: { x: 0, z: -4.55, mira: AL_SUR, gorra: true },
+      efrain: { x: 0, z: -4.55, mira: AL_SUR },
     },
     {
       // Por encima del hombro de Don Efraín, hacia la pantalla.
@@ -223,17 +227,18 @@ const EL_LEGADO: Escena = {
       voz: 'voz-fin-legado',
       puerta: true,
       pantalla: 'encendida',
-      efrain: { x: 0.7, z: -4.25, mira: [PANTALLA[0], PANTALLA[2]], gorra: true },
+      efrain: { x: 0.7, z: -4.25, mira: [PANTALLA[0], PANTALLA[2]] },
     },
     {
-      // Plano medio, de frente y a un lado: se quita la gorra y mira la pantalla un largo rato.
+      // Plano medio, de frente y a un lado: mira la pantalla un largo rato y gira la cabeza
+      // hacia el jugador para decirlo.
       dura: 5,
       desde: { pos: [1.9, 1.5, -2.7], mira: [0.7, 1.35, -4.25] },
       hasta: { pos: [1.7, 1.5, -3.1], mira: [0.7, 1.35, -4.25] },
       efrainDice: 'Ese era yo.',
       puerta: true,
       pantalla: 'encendida',
-      efrain: { x: 0.7, z: -4.25, mira: [PANTALLA[0], PANTALLA[2]], gorra: false },
+      efrain: { x: 0.7, z: -4.25, mira: [PANTALLA[0], PANTALLA[2]], giraCabeza: true },
     },
     {
       // Se hace a un lado: la puerta abierta a la calle de noche.
@@ -243,7 +248,7 @@ const EL_LEGADO: Escena = {
       efrainDice: 'Mañana llegue temprano a su feria. Yo le abro.',
       puerta: true,
       pantalla: 'encendida',
-      efrain: { x: -1.15, z: -4.45, mira: AL_SUR, gorra: false },
+      efrain: { x: -1.15, z: -4.45, mira: AL_SUR },
       fundido: true,
     },
   ],
@@ -269,7 +274,7 @@ const JUSTO_A_TIEMPO: Escena = {
       sonido: 'puerta',
       puerta: true,
       pantalla: 'encendida',
-      efrain: { x: -1.0, z: -4.45, mira: AL_SUR, gorra: true },
+      efrain: { x: -1.0, z: -4.45, mira: AL_SUR },
     },
     {
       // En la otra mano: la misma foto de la prueba de la sala 3.
@@ -279,7 +284,7 @@ const JUSTO_A_TIEMPO: Escena = {
       texto: 'En la otra mano tiene una foto vieja de una feria de ciencias.',
       puerta: true,
       pantalla: 'encendida',
-      efrain: { x: -1.0, z: -4.45, mira: AL_SUR, gorra: true },
+      efrain: { x: -1.0, z: -4.45, mira: AL_SUR },
     },
     {
       // Mirando hacia atrás: el reloj llega a las 00:40...
@@ -289,7 +294,7 @@ const JUSTO_A_TIEMPO: Escena = {
       tarjeta: 'reloj',
       puerta: true,
       pantalla: 'encendida',
-      efrain: { x: -1.0, z: -4.45, mira: AL_SUR, gorra: true },
+      efrain: { x: -1.0, z: -4.45, mira: AL_SUR },
     },
     {
       // ... y la pantalla se apaga.
@@ -297,7 +302,7 @@ const JUSTO_A_TIEMPO: Escena = {
       desde: { pos: [-0.4, 1.7, -1.8], mira: [1.0, 2.4, -4.95] },
       puerta: true,
       pantalla: 'apagada',
-      efrain: { x: -1.0, z: -4.45, mira: AL_SUR, gorra: true },
+      efrain: { x: -1.0, z: -4.45, mira: AL_SUR },
     },
     {
       // Don Efraín, solo, frente a la pantalla oscura.
@@ -306,7 +311,7 @@ const JUSTO_A_TIEMPO: Escena = {
       hasta: { pos: [-0.9, OJOS, -1.1], mira: [1.4, 1.5, -4.3] },
       puerta: true,
       pantalla: 'apagada',
-      efrain: { x: 1.3, z: -3.9, mira: [PANTALLA[0], PANTALLA[2]], gorra: true },
+      efrain: { x: 1.3, z: -3.9, mira: [PANTALLA[0], PANTALLA[2]] },
       fundido: true,
     },
   ],
@@ -346,7 +351,7 @@ const TIEMPO_CUMPLIDO: Escena = {
       hasta: { pos: [-0.6, OJOS, -2.5], mira: [0.6, 1.6, -4.6] },
       puerta: true,
       pantalla: 'apagada',
-      efrain: { x: 0.25, z: -4.45, mira: [PANTALLA[0], PANTALLA[2]], gorra: true },
+      efrain: { x: 0.25, z: -4.45, mira: [PANTALLA[0], PANTALLA[2]] },
     },
     {
       // Guarda en el bolsillo la foto de la sala 3 y se hace a un lado.
@@ -356,7 +361,7 @@ const TIEMPO_CUMPLIDO: Escena = {
       texto: 'Guarda en el bolsillo una foto vieja de una feria de ciencias.',
       puerta: true,
       pantalla: 'apagada',
-      efrain: { x: -1.1, z: -4.45, mira: AL_SUR, gorra: true },
+      efrain: { x: -1.1, z: -4.45, mira: AL_SUR },
       fundido: true,
     },
   ],

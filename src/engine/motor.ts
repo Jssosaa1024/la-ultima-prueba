@@ -450,6 +450,17 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
             desde: escenaPedida.desde,
             raiz,
             reducido: movimientoReducido,
+            // Don Efraín (correcciones del 5 dic, tarde): un GLB, con el cargador de las salas.
+            efrain: async () => {
+              await fuentesAssets();
+              const [{ cargarEfrain }, i] = await Promise.all([
+                import('./escenas/efrain'),
+                pedirIndiceUnaVez(),
+              ]);
+              const c = cargadorAssets;
+              if (!c || detenido) return null;
+              return cargarEfrain(i, (url) => c.cargar(url));
+            },
           });
         }
       }
@@ -457,6 +468,12 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
         const donde = director.actualizar(performance.now(), camara.aspect);
         vista?.actualizar(donde.x, donde.z);
         camaraDibujo = director.camara;
+        // Atributo para las e2e: si Don Efraín está en el plano y ya se ve.
+        const efrain = director.efrain;
+        if ((canvas.dataset['efrain'] ?? '') !== efrain) {
+          if (efrain) canvas.dataset['efrain'] = efrain;
+          else delete canvas.dataset['efrain'];
+        }
       }
       if (encuadreActual.peek() !== encuadre.estado) {
         encuadreActual.value = encuadre.estado;
@@ -564,6 +581,7 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
     untracked(() => {
       director?.liberar();
       director = null;
+      delete canvas.dataset['efrain'];
       // La intro termina donde empieza la partida: el jugador queda ahí, sin salto de cámara.
       if (!e && escenaPedida?.id === 'intro' && mostrada === 'porteria') {
         const p = puntoDeEntrada(salaPorId('porteria'), null);
