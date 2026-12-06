@@ -59,7 +59,10 @@ Si se quita el primer rodillo, el otro pasa a ser el 1.º, igual que en la máqu
 
 ## Pruebas
 
-PENDIENTE
+- `format:check`, `lint`, `astro check`, todas las pruebas de unidad, `check-credits`, `check-budget` y `check-audio`: en verde, después de rebasar sobre `main` con #203 (sesión B) y #204 (sesión A).
+- e2e completa (celular y escritorio, 394 pruebas): 344 pasaron, 32 se saltan solas por proyecto y 18 fallaron en la primera corrida, que tardó 2,8 h con el equipo cargado. Al repetirlas, 9 pasaron. Las otras 9 (5 del cooperativo, la urna de `capturas-5dic` en escritorio, `depuracion`, «El legado» de `efrain` y la partida completa en escritorio) se corrieron en una copia de `main` y pasaron. Después, con el equipo quieto y ya sin otras sesiones, pasaron también en esta rama (9 de 9, 18,7 min). Eran fallas por tiempo, no por el PR. La de la urna se ve en su contexto guardado: la caja fuerte ya había respondido cuando la prueba buscó «La máquina está trabajando».
+- Las pruebas nuevas (`tanques-grafica.spec.ts` y `capturas-5dic-tarde.spec.ts`) y las cambiadas (`etiquetadora.spec.ts` y `partida.spec.ts`) pasaron en la corrida completa.
+- Ninguna prueba se saltó ni se desactivó. Se quitaron las de unidad del simulador porque su código ya no existe, y se agregó la que vigila que ningún texto lo mencione.
 
 ## Capturas
 
