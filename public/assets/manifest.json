@@ -4,6 +4,23 @@
     "compartido": {
       "archivos": [
         {
+          "archivo": "salas/compartido/efrain.16c3c633.glb",
+          "sha256": "16c3c633034867afcf3017a0a8fb683024eb0a45b9fb3713229c4f2ec319cc90",
+          "bytes": 97540,
+          "triangulos": 837,
+          "drawCalls": 1,
+          "texturas": [
+            {
+              "nombre": "colormap",
+              "ancho": 512,
+              "alto": 512,
+              "formato": "etc1s",
+              "alfa": false,
+              "bytesGpu": 174326
+            }
+          ]
+        },
+        {
           "archivo": "salas/compartido/estudiante-a.f2cb968a.glb",
           "sha256": "f2cb968a3d99ddf4a7075c0c17dfa58e4d95cbd4d487d448816a9ea9e30e1cbc",
           "bytes": 96120,
@@ -276,11 +293,11 @@
         }
       ],
       "totales": {
-        "bytes": 973984,
+        "bytes": 1071524,
         "bytesAudio": 263958,
-        "triangulos": 3090,
-        "drawCalls": 4,
-        "bytesGpu": 3835168
+        "triangulos": 3927,
+        "drawCalls": 5,
+        "bytesGpu": 4009494
       }
     },
     "porteria": {

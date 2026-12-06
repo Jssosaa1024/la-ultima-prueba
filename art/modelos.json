@@ -987,5 +987,18 @@
       "uniforme": ["torso", "arm-left", "arm-right"]
     },
     "nota": "Compañero del cooperativo (T83c): character-male-f de Mini Characters, con idle y walk; el saludo va por código"
+  },
+  {
+    "archivo": "public/assets/salas/compartido/efrain.glb",
+    "piezas": [
+      {
+        "original": "art/compartido/originales/kenney-mini-characters/kenney_mini-characters.zip#Models/GLB format/character-male-c.glb"
+      }
+    ],
+    "animado": {
+      "clips": ["idle"],
+      "alto": 1.7
+    },
+    "nota": "Don Efraín en las escenas (correcciones 5 dic tarde): character-male-c de Mini Characters, gorra y uniforme azul oscuro; el giro de cabeza va por código"
   }
 ]
