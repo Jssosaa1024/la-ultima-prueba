@@ -88,7 +88,7 @@ test('gimnasio: con «Seguir» la cámara pasa de los postes a la polea sin cerr
 
   await panel.getByRole('button', { name: 'Seguir' }).click();
   await expect(panel).toContainText('Sala 3 · Etapa 3 de 3');
-  await expect(panel.getByRole('group', { name: 'Cuerda de la polea' })).toBeVisible();
+  await expect(panel.getByRole('group', { name: 'Altura del gancho' })).toBeVisible();
   // La captura va antes de revisar: en main (sin el arreglo) sirve de «antes».
   await page.waitForTimeout(1500);
   await capturar(page, info, `s3-etapa3-${t}`);

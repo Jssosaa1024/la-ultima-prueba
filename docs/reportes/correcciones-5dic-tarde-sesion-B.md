@@ -72,8 +72,29 @@ no suma draw calls. El cartel del cero suma una malla con su lámina.
 
 ## Pruebas
 
-PENDIENTE
+- `format:check`, `lint`, 1.369 pruebas de unidad y `check-budget` en verde (candado B, prioridad
+  baja). Pruebas nuevas en `tests/unit/reflector.test.ts`: los textos del gancho y de la sombra que
+  se sale de la cinta, y que el marcador, el riel, el sello y el 0 de la cinta estén en la misma
+  vertical, con el sello a la altura del puzzle y los números del riel por debajo del marcador.
+- E2E (con el build, que incluye `astro check` y `check-credits`): 55 en verde y 0 fallas en
+  celular y escritorio, en reflector, capturas-franja, encuadre-etapa, salas, arte-cc0,
+  grabaciones, partida-completa y camara-libre. Los 7 omitidos son los que solo corren en celular.
+  `reflector.spec.ts` ahora revisa que la etiqueta «Altura del gancho» se vea entera, el botón
+  «Subir el gancho», las dos respuestas nuevas y la sombra que se sale de la cinta a 27°.
+- `encuadre-etapa.spec.ts` (de A, fusionado en #202): solo cambia el nombre del control de la
+  etapa 3, acordado con A.
+- Capturas de después: `docs/capturas/correcciones-5dic-tarde-B/despues/`, en 740×360 y 1280×720:
+  al abrir, subiendo a 5 m, la respuesta, a 45° con 8 m y con el sello.
 
 ## Cómo probarlo en el celular
 
-PENDIENTE
+1. Abre la vista previa en el celular, en horizontal:
+   `https://correcciones-5dic-tarde-gancho.la-ultima-prueba-duz.pages.dev/jugar`.
+2. Llega al gimnasio y resuelve las etapas 1 y 2 (o usa una partida que ya esté en la etapa 3).
+3. Al abrir la etapa 3 la cámara mira la pared del marcador de frente: arriba el marcador con el
+   sello dorado, el riel del gancho debajo (números 1, 2 y 3 abajo), el cartel «0 m · debajo del
+   marcador» y la cinta del piso con sus metros del 0 al 9.
+4. Elige 53° y pon «Altura del gancho: 5 m». Toca «Subir el gancho»: el gancho amarillo sube por el
+   riel y el panel dice «El gancho subió hasta 5 m. El marcador está más arriba.»
+5. Elige 45°: la sombra llega al 8 de la cinta. Pon 8 m y sube el gancho: queda sobre el sello y se
+   gana la sala.
