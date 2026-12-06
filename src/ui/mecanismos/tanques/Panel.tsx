@@ -69,6 +69,7 @@ export default function PanelTanques({
   }
 
   const respuesta = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
   const n = resultado?.n;
   // La máquina ya respondió, pero la corrida aún no ha empezado a dibujarse: lo que pasó no se
   // dice todavía.
@@ -114,10 +115,18 @@ export default function PanelTanques({
   }, [n]);
 
   const corriendo = porCorrer || corrida?.fase === 'corriendo';
-  // En un celular la respuesta queda al final del panel: al sonar la campana se trae a la vista.
+  // Al sonar la campana, y otra vez cuando el marco vuelve a poner su pie, la columna se
+  // desplaza para dejar a la vista lo que pasó y, debajo, la perilla y «Ver la gráfica»
+  // (correcciones del 5 dic, tarde: en 740×360 la perilla quedaba detrás del botón).
+  const fase = corrida?.fase ?? null;
+  const faseAntes = useRef(fase);
   useEffect(() => {
-    if (corrida?.fase === 'campana') respuesta.current?.scrollIntoView({ block: 'nearest' });
-  }, [corrida?.fase]);
+    const tras = faseAntes.current === 'campana' && fase === null;
+    faseAntes.current = fase;
+    if (fase !== 'campana' && !tras) return;
+    const cuadro = requestAnimationFrame(() => mostrarAbajo(boton.current, respuesta.current));
+    return () => cancelAnimationFrame(cuadro);
+  }, [fase]);
 
   // Lo que hay en los tanques: durante la corrida, los ajustes con los que arrancó.
   const enTanques = corrida?.estado ?? estado;
@@ -221,12 +230,34 @@ export default function PanelTanques({
         type="button"
         class="boton boton-secundario tanques-boton-grafica"
         aria-expanded={verGrafica}
-        onClick={() => setVerGrafica((v) => !v)}
+        ref={boton}
+        onClick={() => {
+          const cerrar = verGrafica;
+          setVerGrafica(!cerrar);
+          // «Volver a la perilla»: la columna baja hasta la perilla, que no quede detrás del botón.
+          if (cerrar) requestAnimationFrame(() => mostrarAbajo(boton.current, respuesta.current));
+        }}
       >
         {verGrafica ? 'Volver a la perilla' : 'Ver la gráfica'}
       </button>
     </div>
   );
+}
+
+/**
+ * Desplaza la columna del panel lo más abajo que se pueda (ahí están la perilla y el botón de
+ * la gráfica) sin que el principio de la respuesta, si está a la vista, salga por arriba.
+ */
+function mostrarAbajo(boton: HTMLElement | null, r: HTMLElement | null): void {
+  const cuerpo = boton?.closest<HTMLElement>('.dialogo-cuerpo');
+  if (!cuerpo) return;
+  let destino = cuerpo.scrollHeight - cuerpo.clientHeight;
+  if (r && r.offsetParent !== null) {
+    const inicio =
+      r.getBoundingClientRect().top - cuerpo.getBoundingClientRect().top + cuerpo.scrollTop - 4;
+    destino = Math.min(destino, inicio);
+  }
+  cuerpo.scrollTop = Math.max(0, destino);
 }
 
 interface PropsTanque {
