@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
+import type { BufferGeometry } from 'three';
 import type { Object3D } from 'three';
 import { liberarObjeto } from '../../src/engine/carga/liberar';
 import {
@@ -8,11 +9,14 @@ import {
   DURACION_IMPRESION_S,
   etiquetaEn,
   palancaEn,
+  RANURAS,
+  trazosDeNumero,
+  xDeRanura,
 } from '../../src/engine/mecanismos/etiquetadora';
 import { animacionDeSala } from '../../src/engine/mecanismos';
 import { construirSala } from '../../src/engine/salas/construir';
 import { salaPorId } from '../../src/content/salas';
-import { reiniciarMecanismo, resultado } from '../../src/signals/mecanismo';
+import { etapa, mecanismo, reiniciarMecanismo, resultado } from '../../src/signals/mecanismo';
 import type { ResultadoMecanismo } from '../../src/signals/mecanismo';
 import { sellos } from '../../src/signals/partida';
 
@@ -152,9 +156,10 @@ describe('animación de la etiquetadora en la sala 1', () => {
     const { raiz } = construirSala(salaPorId('s1-cooperativa'));
     const antes = contar(raiz);
     const animacion = animarEtiquetadora(raiz);
-    // Etiqueta, cajón y moneda cuelgan de la sala: `liberarObjeto` las encuentra.
-    expect(contar(raiz)).toBe(antes + 3);
-    expect(liberarObjeto(raiz).geometrias).toBeGreaterThanOrEqual(antes + 3);
+    // Etiqueta, cajón, moneda y los dos rodillos de las ranuras (correcciones del 5 dic,
+    // tarde) cuelgan de la sala: `liberarObjeto` los encuentra.
+    expect(contar(raiz)).toBe(antes + 5);
+    expect(liberarObjeto(raiz).geometrias).toBeGreaterThanOrEqual(antes + 5);
 
     animacion.liberar();
     responder(1);
@@ -179,3 +184,45 @@ function contar(raiz: Object3D): number {
   });
   return mallas;
 }
+
+describe('ranuras numeradas (correcciones del 5 dic, tarde)', () => {
+  it('la 1 va a la izquierda y la 2 a la derecha, cada una con su número', () => {
+    expect(RANURAS).toBe(2);
+    expect(xDeRanura(0)).toBeLessThan(0);
+    expect(xDeRanura(1)).toBeGreaterThan(0);
+    // El 1 es una vara con su pico; el 2, cinco trazos.
+    expect(trazosDeNumero(1)).toHaveLength(2);
+    expect(trazosDeNumero(2)).toHaveLength(5);
+  });
+
+  it('la placa se une a la malla fija y cada rodillo aparece en su ranura, en orden', () => {
+    const { raiz } = construirSala(salaPorId('s1-cooperativa'));
+    const fija = (): BufferGeometry => (pieza(raiz, 'fija') as Mesh).geometry;
+    const antes = fija().getAttribute('position').count;
+    const animacion = animarEtiquetadora(raiz);
+    // La placa no agrega mallas: se une a lo fijo de la sala.
+    expect(fija().getAttribute('position').count).toBeGreaterThan(antes);
+    const primero = pieza(raiz, 'rodillo-1');
+    const segundo = pieza(raiz, 'rodillo-2');
+    expect(primero.parent?.name).toBe('s1-etiquetadora');
+    expect(primero.position.x).toBeLessThan(segundo.position.x);
+    expect(primero.visible).toBe(false);
+
+    etapa.value = { sala: 's1-cooperativa', puzzle: 's1-etiquetadora', etapa: 2 };
+    mecanismo.value = { producto: 'combo', precio: 4000, rodillos: [50] };
+    expect(primero.visible).toBe(true);
+    expect(segundo.visible).toBe(false);
+    mecanismo.value = { producto: 'combo', precio: 4000, rodillos: [50, -50] };
+    expect(segundo.visible).toBe(true);
+    mecanismo.value = { producto: 'combo', precio: 4000, rodillos: [] };
+    expect(primero.visible).toBe(false);
+    expect(segundo.visible).toBe(false);
+
+    // Los ajustes de otra máquina no ponen rodillos.
+    etapa.value = { sala: 's2-laboratorio', puzzle: 's2-tanques', etapa: 0 };
+    mecanismo.value = { rodillos: [20] };
+    expect(primero.visible).toBe(false);
+    animacion.liberar();
+    liberarObjeto(raiz);
+  });
+});

@@ -2,14 +2,16 @@ import { useEffect, useRef } from 'preact/hooks';
 import { precioImpreso } from '../../../game/puzzles';
 import { Opciones, Respuesta } from '../marco/Controles';
 import type { PropsPanel } from '../marco/tipos';
-import { pesos, textoImpresion, textoRodillo, tituloEtiqueta } from './textos';
+import { ordenRodillo, pesos, textoImpresion, textoRodillo, tituloEtiqueta } from './textos';
 import './etiquetadora.css';
 
 /**
  * Sala 1 · La etiquetadora (T45).
  *
  * Arriba, la etiqueta que tiene el producto y el precio de la pizarra. En medio, la caja de
- * rodillos: se ponen hasta dos en las ranuras. Al bajar la palanca (el botón lo pone el marco),
+ * rodillos: se ponen hasta dos en las ranuras, y cada ranura dice su orden («1.er rodillo»,
+ * «2.º rodillo»), con el mismo número que la ranura de la máquina 3D (correcciones del 5 dic,
+ * tarde). Al bajar la palanca (el botón lo pone el marco),
  * la máquina imprime y aquí se ve la etiqueta nueva y cuántos pesos cambió. Nunca dice si
  * estuvo bien: el jugador la compara con la pizarra.
  */
@@ -51,14 +53,14 @@ export default function PanelEtiquetadora({
         bloqueado={bloqueado}
         alCambiar={(puestos) => ajustar({ ...estado, rodillos: puestos })}
       />
-      {/* Las ranuras, en el orden en que se pusieron los rodillos. */}
-      <ol class="ranuras" aria-label="Ranuras de la máquina">
+      {/* Las ranuras, en el orden en que trabajan: el primer rodillo que se puso va primero. */}
+      <ol class="ranuras" aria-label="Orden de los rodillos en la máquina">
         {Array.from({ length: ranuras }, (_, i) => {
           const puesto = estado.rodillos[i];
           return (
             <li key={i} class={`ranura${puesto === undefined ? ' ranura-vacia' : ''}`}>
-              <span class="ranura-nombre">Ranura {i + 1}</span>
-              {puesto === undefined ? 'vacía' : textoRodillo(puesto)}
+              <span class="ranura-nombre">{ordenRodillo(i)}</span>
+              {puesto === undefined ? 'sin poner' : textoRodillo(puesto)}
             </li>
           );
         })}

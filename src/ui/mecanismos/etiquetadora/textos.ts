@@ -51,3 +51,12 @@ export function textoImpresion(
   if (cambio === 0) return `${inicio}, ${paso}: quedó igual.`;
   return `${inicio}, ${paso}: ${cambio > 0 ? 'subió' : 'bajó'} ${pesos(Math.abs(cambio))}.`;
 }
+
+/**
+ * El nombre de la ranura `i` (desde 0) por el orden en que trabaja su rodillo: «1.er rodillo»,
+ * «2.º rodillo», «3.er rodillo» (correcciones del 5 dic, tarde: no se sabía cuál iba primero).
+ */
+export function ordenRodillo(i: number): string {
+  const n = i + 1;
+  return `${n}.${n === 1 || n === 3 ? 'er' : 'º'} rodillo`;
+}

@@ -80,7 +80,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Panel en franja (correcciones del 25 nov): las ranuras ya se ven en los rodillos marcados. */
+/*
+ * Panel en franja (correcciones del 25 nov). Correcciones del 5 dic (tarde): las ranuras sí se
+ * ven, porque dicen qué rodillo va primero; en su lugar se esconden la etiqueta y la pizarra,
+ * cuyos precios ya están en el enunciado.
+ */
 @media (orientation: landscape) {
   .dialogo-fondo-franja .etiquetas {
     gap: 4px;
@@ -99,9 +103,27 @@
     font-size: 1.125rem;
   }
 
-  .dialogo-fondo-franja .ranuras,
-  .dialogo-fondo-franja .etiquetas-con-respuesta {
+  .dialogo-fondo-franja .etiquetas {
     display: none;
+  }
+
+  .dialogo-fondo-franja .ranuras {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin: 4px 0 0;
+  }
+
+  .dialogo-fondo-franja .ranura {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 2px 8px;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .dialogo-fondo-franja .ranura-nombre {
+    font-size: 0.875rem;
+    line-height: 1.2;
   }
 
   .dialogo-fondo-franja .control-etiqueta {
