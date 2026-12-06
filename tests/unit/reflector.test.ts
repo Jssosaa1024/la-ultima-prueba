@@ -6,7 +6,17 @@ import { PUZZLES } from '../../src/content/puzzles';
 import { salaPorId } from '../../src/content/salas';
 import { animacionDeSala } from '../../src/engine/mecanismos';
 import { acercar } from '../../src/engine/mecanismos/comunes';
-import { ALTURAS_POSTES, RIEL_A_SENSORES } from '../../src/engine/mecanismos/reflector';
+import {
+  ALTURA_SELLO,
+  CINTA,
+  RIEL_GANCHO,
+  RIEL_NUMERADO_HASTA,
+} from '../../src/engine/mecanismos/gimnasio-piezas';
+import {
+  ALTURAS_POSTES,
+  RIEL_A_SENSORES,
+  alturaGancho,
+} from '../../src/engine/mecanismos/reflector';
 import { construirSala } from '../../src/engine/salas/construir';
 import {
   conDistancia,
@@ -28,8 +38,9 @@ import {
 import {
   metros,
   nombreSensor,
+  LARGO_CINTA,
+  textoGancho,
   textoMarcador,
-  textoPolea,
   textoPoste,
 } from '../../src/ui/mecanismos/reflector/textos';
 
@@ -142,13 +153,21 @@ describe('reflector: textos del panel (T58)', () => {
     expect(sinSensor && textoPoste(sinSensor)).toBe('Poste de 2 m: su sombra mide 1,5 m.');
   });
 
-  it('el marcador y la polea cuentan lo que pasó, sin decir la altura que falta', () => {
+  it('el marcador y el gancho cuentan lo que pasó, sin decir la altura que falta', () => {
     expect(textoMarcador(6)).toBe('Marcador: su sombra llega hasta los 6 m de la cinta del piso.');
-    expect(textoPolea(3, 'corta')).toBe(
-      'Soltaste 3 m de cuerda y el gancho subió 3 m. Quedó colgando por debajo del marcador, sin alcanzarlo.',
+    expect(textoMarcador(9)).toBe('Marcador: su sombra llega hasta los 9 m de la cinta del piso.');
+    // Correcciones del 5 dic, tarde: la cinta mide 9 m; una sombra más larga se sale de ella.
+    expect(LARGO_CINTA).toBe(9);
+    expect(textoMarcador(32 / 3)).toBe(
+      'Marcador: su sombra mide 10,7 m y pasa del final de la cinta, que llega a 9 m.',
     );
-    expect(textoPolea(9, 'larga')).toContain('Pasó de largo');
-    expect(textoPolea(8, 'toca')).toContain('lo enganchó');
+    expect(textoGancho(3, 'corta')).toBe('El gancho subió hasta 3 m. El marcador está más arriba.');
+    expect(textoGancho(9, 'larga')).toBe(
+      'El gancho subió hasta 9 m. El marcador está más abajo: el gancho pasó de largo.',
+    );
+    expect(textoGancho(8, 'toca')).toBe(
+      'El gancho subió hasta 8 m y enganchó el sello del marcador.',
+    );
     expect(nombreSensor(3)).toBe('Sensor del poste de 3 m');
   });
 
@@ -157,10 +176,11 @@ describe('reflector: textos del panel (T58)', () => {
       ...[27, 37, 45, 53, 63].flatMap((m) =>
         [0, 1, 2].flatMap((n) => lecturaPostes(conMuesca(inicial(n), m)).map(textoPoste)),
       ),
-      textoPolea(1, 'corta'),
-      textoPolea(9, 'larga'),
-      textoPolea(8, 'toca'),
+      textoGancho(1, 'corta'),
+      textoGancho(9, 'larga'),
+      textoGancho(8, 'toca'),
       textoMarcador(8),
+      textoMarcador(16),
     ];
     for (const t of textos) expect(t).not.toMatch(/incorrect|error|\bmal\b|fall/i);
   });
@@ -255,7 +275,28 @@ describe('reflector: animación en la escena (T58)', () => {
     expect(largos).toEqual([2, 6]);
   });
 
-  it('dominar: la sombra del marcador y el gancho, que sube al soltar la polea', () => {
+  it('el marcador, el riel del gancho y el 0 de la cinta están en la misma vertical', () => {
+    const objetos = salaPorId('s3-gimnasio').objetos;
+    const de = (id: string) => objetos.find((o) => o.id === id);
+    const marcador = de('s3-marcador');
+    const cinta = de('s3-cinta-metrica');
+    expect(marcador?.pos[2]).toBe(RIEL_GANCHO.z);
+    // El sello cuelga del marcador a la altura que pide el puzzle; el riel llega hasta él.
+    const meta = puzzle.etapas[2]?.exito.marcador?.altura;
+    expect(ALTURA_SELLO).toBe(meta);
+    expect(marcador?.pos[1]).toBeGreaterThan(ALTURA_SELLO);
+    expect(RIEL_GANCHO.alto).toBeGreaterThan(ALTURA_SELLO);
+    // La cinta empieza al pie del riel y mide lo que dice el panel.
+    const largo = cinta?.tam[2] ?? 0;
+    expect(largo).toBe(CINTA.largo);
+    expect(largo).toBe(LARGO_CINTA);
+    expect((cinta?.pos[2] ?? 0) - largo / 2).toBe(RIEL_GANCHO.z);
+    expect(cinta?.pos[0]).toBe(CINTA.x);
+    // Los números del riel no llegan al marcador: su altura se saca de la sombra.
+    expect(RIEL_NUMERADO_HASTA).toBeLessThan(ALTURA_SELLO - 1);
+  });
+
+  it('dominar: la sombra del marcador y el gancho, que sube al tocar «Subir el gancho»', () => {
     const { asentar, nuevas } = montar();
     const estado = conPolea(conMuesca(inicial(2), 53), 5);
     poner(2, estado);
@@ -265,7 +306,9 @@ describe('reflector: animación en la escena (T58)', () => {
       (m) => (m.material as { type: string }).type === 'MeshLambertMaterial',
     );
     expect(gancho?.visible).toBe(true);
-    expect(gancho?.position.y).toBeCloseTo(0.4, 2);
+    expect(gancho?.position.y).toBeCloseTo(alturaGancho(0.4), 2);
+    // Sube por el riel, en la vertical del marcador.
+    expect(gancho?.position.z).toBe(RIEL_GANCHO.z);
     // Poste de 2 m (1,5 m de sombra) y marcador (6 m de sombra).
     const largos = nuevas()
       .filter((m) => m.visible && m.geometry.type === 'PlaneGeometry')
@@ -284,7 +327,7 @@ describe('reflector: animación en la escena (T58)', () => {
       sello: false,
     };
     asentar();
-    expect(gancho?.position.y).toBeCloseTo(5, 2);
+    expect(gancho?.position.y).toBeCloseTo(alturaGancho(5), 2);
   });
 
   it('con la sala resuelta vuelven los tres postes y no quedan sombras', () => {

@@ -38,7 +38,7 @@ test('presentar: al inclinar el reflector, la sombra toca el sensor y la etapa s
   await expect(panel.getByRole('button', { name: '63°' })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel).toContainText('Sensor del poste de 2 m: apagado');
   // Esta etapa responde sola: no hay nada que accionar.
-  await expect(panel.getByRole('button', { name: 'Soltar la polea' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Subir el gancho' })).toHaveCount(0);
 
   await panel.getByRole('button', { name: '27°' }).click();
   await expect(panel).toContainText('su sombra mide 4 m. La punta pasa de largo del sensor');
@@ -61,7 +61,7 @@ test('presentar: al inclinar el reflector, la sombra toca el sensor y la etapa s
   await expect(panel).toContainText('que está a 5 m');
 });
 
-test('dominar: la polea muestra hasta dónde subió el gancho y con 8 m se gana el sello', async ({
+test('dominar: el gancho sube hasta la altura elegida y con 8 m se gana el sello', async ({
   page,
 }, info) => {
   const conDedo = info.project.use.hasTouch === true;
@@ -74,26 +74,36 @@ test('dominar: la polea muestra hasta dónde subió el gancho y con 8 m se gana 
   await expect(panel).toContainText(
     'Marcador: su sombra llega hasta los 6 m de la cinta del piso.',
   );
+  // La cinta empieza debajo del marcador: el enunciado lo dice (correcciones del 5 dic, tarde).
+  await expect(panel).toContainText('empieza en 0 m debajo de él');
+  await panel.getByRole('button', { name: '27°' }).click();
+  await expect(panel).toContainText('su sombra mide 16 m y pasa del final de la cinta');
+  await panel.getByRole('button', { name: '53°' }).click();
 
-  // La polea empieza en 3 m: con 5 m el gancho queda corto, y la máquina lo muestra.
-  const mas = panel.getByRole('button', { name: 'Más: Cuerda de la polea' });
-  const cuerda = panel.getByRole('group', { name: 'Cuerda de la polea' }).locator('output');
-  await expect(cuerda).toHaveText('3 m');
+  // El gancho empieza en 3 m: con 5 m queda corto, y la máquina lo cuenta.
+  const mas = panel.getByRole('button', { name: 'Más: Altura del gancho' });
+  const control = panel.getByRole('group', { name: 'Altura del gancho' });
+  const altura = control.locator('output');
+  // Se lee entero: «Altura del gancho: 3 m».
+  const etiqueta = control.locator('.control-etiqueta');
+  await expect(etiqueta).toHaveText('Altura del gancho');
+  // Ni escondida para el lector de pantalla ni recortada: tiene el ancho de su texto.
+  expect(await etiqueta.evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(60);
+  await expect(altura).toHaveText('3 m');
   await mas.click();
-  await expect(cuerda).toHaveText('4 m');
+  await expect(altura).toHaveText('4 m');
   await mas.click();
-  await expect(cuerda).toHaveText('5 m');
-  await panel.getByRole('button', { name: 'Soltar la polea' }).click();
-  await expect(panel).toContainText('Soltaste 5 m de cuerda y el gancho subió 5 m.');
-  await expect(panel).toContainText('Quedó colgando por debajo del marcador');
+  await expect(altura).toHaveText('5 m');
+  await panel.getByRole('button', { name: 'Subir el gancho' }).click();
+  await expect(panel).toContainText('El gancho subió hasta 5 m. El marcador está más arriba.');
   await expect(panel).toContainText('Sala 3 · Etapa 3 de 3');
 
   for (const metros of ['6 m', '7 m', '8 m']) {
     await mas.click();
-    await expect(cuerda).toHaveText(metros);
+    await expect(altura).toHaveText(metros);
   }
-  await panel.getByRole('button', { name: 'Soltar la polea' }).click();
-  await expect(panel).toContainText('Quedó justo en el marcador y lo enganchó');
+  await panel.getByRole('button', { name: 'Subir el gancho' }).click();
+  await expect(panel).toContainText('El gancho subió hasta 8 m y enganchó el sello del marcador.');
   await expect(panel).toContainText('Conseguiste el sello de esta sala');
   // El concepto se nombra solo ahora, con la sala resuelta.
   await expect(panel).toContainText('Triángulos semejantes y tangente');

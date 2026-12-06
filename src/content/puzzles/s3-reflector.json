@@ -69,8 +69,8 @@
     },
     {
       "id": "dominar",
-      "situacion": "El marcador con el sello cuelga muy arriba y su sombra cae en la cinta métrica del piso. Suelta la polea, graduada en metros, justo hasta el marcador.",
-      "aja": "Una sombra medible y un poste conocido bastan para medir lo inalcanzable. A 45°, la cinta marca la altura directamente.",
+      "situacion": "El marcador cuelga muy arriba, con su sello. El gancho sube por el riel de la pared, justo debajo. La sombra del marcador cae en la cinta del piso, que empieza en 0 m debajo de él. Sube el gancho justo hasta el marcador.",
+      "aja": "Una sombra medible y un poste conocido bastan para medir lo inalcanzable. A 45°, la sombra del marcador en la cinta mide lo mismo que su altura.",
       "estado_inicial": {
         "muesca": 63,
         "postes": [{ "id": "poste-2", "altura": 2, "distancia": null }],
@@ -98,13 +98,13 @@
       "nivel": 1,
       "tras_segundos": 120,
       "tras_intentos": 3,
-      "texto": "Mueve el reflector y mira las sombras de dos postes a la vez."
+      "texto": "Mueve el reflector y compara cada sombra con la altura de lo que la proyecta."
     },
     {
       "nivel": 2,
       "tras_segundos": 240,
       "tras_intentos": 6,
-      "texto": "Con la misma luz, ¿cuántas veces cabe la altura de un poste en su sombra? ¿Y la del otro?"
+      "texto": "Con la misma luz, ¿cuántas veces cabe la altura de un poste en su sombra? ¿Y la del otro poste, o la del marcador?"
     },
     {
       "nivel": 3,
@@ -128,11 +128,11 @@
     },
     "C": {
       "objeto": "s3-cinta-metrica",
-      "texto": "La cinta métrica del piso y los sensores dicen dónde cae cada sombra."
+      "texto": "La cinta del piso empieza en 0 m justo debajo del marcador; los sensores dicen dónde cae la sombra de cada poste."
     },
     "D": {
       "objeto": "s3-polea",
-      "texto": "La polea de la pared se gradúa en metros: suéltala justo hasta el marcador."
+      "texto": "El gancho sube por el riel de la pared hasta la altura que elijas: tiene que llegar justo al marcador."
     }
   }
 }

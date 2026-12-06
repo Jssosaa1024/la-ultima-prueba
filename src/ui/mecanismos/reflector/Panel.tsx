@@ -9,17 +9,24 @@ import {
 import { Indicador, Opciones, Pasos, Respuesta } from '../marco/Controles';
 import type { PropsPanel } from '../marco/tipos';
 import Escena from './Escena';
-import { metros, nombrePoste, nombreSensor, textoMarcador, textoPolea, textoPoste } from './textos';
+import {
+  ETIQUETA_GANCHO,
+  LARGO_CINTA,
+  metros,
+  nombrePoste,
+  nombreSensor,
+  textoGancho,
+  textoMarcador,
+  textoPoste,
+} from './textos';
 import './reflector.css';
-
-/** Largo de la cinta métrica pintada en el piso del gimnasio, en metros. */
-const LARGO_CINTA = 16;
 
 /**
  * Sala 3 · El reflector (T58). Tres controles discretos: la muesca del reflector, la
- * distancia del poste que se desliza y la cuerda de la polea. Las sombras responden en vivo:
+ * distancia del poste que se desliza y la altura del gancho. Las sombras responden en vivo:
  * el dibujo y las frases cambian con cada toque, y los sensores se encienden cuando la punta
- * de la sombra los toca. La polea solo responde al soltarla (el botón lo pone el marco).
+ * de la sombra los toca. El gancho solo sube al tocar «Subir el gancho» (el botón lo pone el
+ * marco); hasta entonces el control dice a qué altura va a subir.
  */
 export default function PanelReflector({
   etapa,
@@ -76,9 +83,9 @@ export default function PanelReflector({
       )}
 
       {c.polea && polea !== null && (
-        <div class="reflector-polea">
+        <div class="reflector-gancho">
           <Pasos
-            etiqueta="Cuerda de la polea"
+            etiqueta={ETIQUETA_GANCHO}
             valor={polea}
             min={c.polea.min}
             max={c.polea.max}
@@ -113,9 +120,9 @@ export default function PanelReflector({
       )}
 
       {resultado && respuestaPolea && resultado.estado.polea !== null && (
-        <div class="mecanismo-respuesta reflector-respuesta-polea">
-          <Respuesta titulo="Lo que pasó al soltar la polea">
-            <p>{textoPolea(resultado.estado.polea, respuestaPolea)}</p>
+        <div class="mecanismo-respuesta reflector-respuesta-gancho">
+          <Respuesta titulo="Lo que pasó al subir el gancho">
+            <p>{textoGancho(resultado.estado.polea, respuestaPolea)}</p>
           </Respuesta>
         </div>
       )}

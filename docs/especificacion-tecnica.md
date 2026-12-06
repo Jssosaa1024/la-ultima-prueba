@@ -532,7 +532,7 @@ Ejemplo con la sala 4. La etapa «torcer» empieza con los libros repartidos par
 - Un dibujo de lado, a escala, con cada poste, su sombra, el rayo que pasa por su punta y el sensor. Con dos postes se ve que los triángulos tienen la misma forma. Es de apoyo: lo mismo se lee en las frases, y el lector de pantalla lo salta.
 - «Lo que se ve ahora»: una frase por poste («su sombra mide 4 m. La punta pasa de largo del sensor, que está a 2 m») y, en la etapa de la polea, hasta qué metro de la cinta llega la sombra del marcador. Cambia con cada toque.
 - La polea responde al soltarla: «el gancho subió 5 m. Quedó colgando por debajo del marcador». Dice de qué lado quedó, no cuánto falta.
-- Las etapas 1 y 2 se resuelven solas tras 5 s quietas (lo hace el controlador, T31d); la 3, con «Soltar la polea».
+- Las etapas 1 y 2 se resuelven solas tras 5 s quietas (lo hace el controlador, T31d); la 3, con «Subir el gancho».
 
 Los cálculos están en `src/game/puzzles/reflector.ts` (`lecturaPostes`, `sombraMarcador`, `lecturaPolea`), con enteros, y los textos en `src/ui/mecanismos/reflector/textos.ts`. Los dos tienen tests.
 

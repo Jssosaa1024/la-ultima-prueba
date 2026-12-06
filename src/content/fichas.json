@@ -521,7 +521,7 @@
   },
   {
     "id": "s3-cinta-metrica",
-    "descripcion": "Una cinta amarilla pintada en el piso, con una marca cada metro.",
+    "descripcion": "Una cinta amarilla pintada en el piso junto a la pared del marcador, con una marca cada metro.",
     "bloques": [
       {
         "tipo": "texto",

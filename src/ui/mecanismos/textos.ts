@@ -6,7 +6,7 @@ import type { Mecanismo } from '../../content/esquema';
 export const TEXTO_ACCIONAR: Readonly<Record<Mecanismo, string>> = {
   etiquetadora: 'Bajar la palanca',
   tanques: 'Bajar la palanca',
-  reflector: 'Soltar la polea',
+  reflector: 'Subir el gancho',
   // Los carritos responden en vivo en sus tres etapas; el texto queda por si eso cambia.
   carritos: 'Accionar',
   urna: 'Tirar de la manija',
