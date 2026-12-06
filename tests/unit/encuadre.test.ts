@@ -5,6 +5,7 @@ import {
   cajasDe,
   crearEncuadre,
   DURACION_ENCUADRE_S,
+  etapaEncuadrada,
   FRACCION_LIBRE,
   limitesDeSala,
   ORBITA_ELEVACION_MAX,
@@ -74,6 +75,36 @@ function enPantalla(
   const p = punto.clone().project(c);
   return { x: p.x, y: p.y, delante: p.z < 1 };
 }
+
+describe('etapaEncuadrada', () => {
+  // Correcciones del 5 dic (tarde): se encuadra la etapa que muestra el panel.
+  const etapa = { sala: 's3-gimnasio', puzzle: 's3-reflector', etapa: 2 } as const;
+  const resuelta = {
+    n: 7,
+    sala: 's3-gimnasio',
+    puzzle: 's3-reflector',
+    etapa: 1,
+    estado: {},
+    condiciones: {},
+    resuelta: true,
+    sello: false,
+  } as const;
+
+  it('la etapa resuelta mientras no se toca «Seguir», y después la nueva', () => {
+    expect(etapaEncuadrada('s3-gimnasio', etapa, resuelta, 6)).toBe(1);
+    expect(etapaEncuadrada('s3-gimnasio', etapa, resuelta, 7)).toBe(2);
+    // Un resultado que no resolvió no cambia nada.
+    expect(etapaEncuadrada('s3-gimnasio', etapa, { ...resuelta, resuelta: false }, 0)).toBe(2);
+  });
+
+  it('solo cuenta lo de esta sala; con la sala resuelta, null', () => {
+    expect(etapaEncuadrada('s4-biblioteca', etapa, resuelta, 0)).toBeNull();
+    expect(etapaEncuadrada('s3-gimnasio', null, null, 0)).toBeNull();
+    expect(vistaDeMaquina('s3-gimnasio', etapaEncuadrada('s3-gimnasio', etapa, null, 0))).toBe(
+      vistaDeMaquina('s3-gimnasio', null),
+    );
+  });
+});
 
 describe('poseDeVista', () => {
   const caja = new Box3(new Vector3(-0.3, 0.9, -1.2), new Vector3(0.3, 1.3, -0.8));
@@ -198,6 +229,42 @@ describe('crearEncuadre', () => {
     expect(e.estado).toBe('volviendo');
     expect(e.actualizar(DURACION_ENCUADRE_S, jugador)).toBe(jugador);
     expect(e.estado).toBe('libre');
+  });
+
+  it('al cambiar de etapa va del encuadre anterior al nuevo sin pasar por el jugador', () => {
+    // Correcciones del 5 dic (tarde): en el gimnasio, de la etapa 2 a la 3 con el panel abierto.
+    const jugador = camaraJugador();
+    const e = crearEncuadre(() => false);
+    e.acercar(objetivo, FRACCION_LIBRE);
+    const antes = e.actualizar(DURACION_ENCUADRE_S, jugador).position.clone();
+    expect(e.estado).toBe('encuadrada');
+
+    const otra = { posicion: new Vector3(1.5, 1.2, -0.5), mira: new Vector3(2, 1, -2) };
+    e.acercar(otra, FRACCION_LIBRE);
+    // El primer cuadro sale de donde estaba la cámara: no salta ni vuelve al jugador.
+    const primero = e.actualizar(DT, jugador).position.clone();
+    expect(e.estado).toBe('acercando');
+    expect(primero.distanceTo(antes)).toBeLessThan(0.15);
+    expect(primero.distanceTo(jugador.position)).toBeGreaterThan(1);
+    // A medio camino, entre los dos encuadres.
+    const medio = e.actualizar(DURACION_ENCUADRE_S / 2, jugador).position.clone();
+    expect(medio.x).toBeGreaterThan(antes.x);
+    expect(medio.x).toBeLessThan(otra.posicion.x);
+    // Y llega al nuevo en el mismo tiempo que al abrir.
+    const llego = e.actualizar(DURACION_ENCUADRE_S, jugador);
+    expect(e.estado).toBe('encuadrada');
+    expect(llego.position.distanceTo(otra.posicion)).toBeLessThan(1e-6);
+  });
+
+  it('al cambiar de etapa con movimiento reducido, corte directo al encuadre nuevo', () => {
+    const jugador = camaraJugador();
+    const e = crearEncuadre(() => true);
+    e.acercar(objetivo, FRACCION_LIBRE);
+    e.actualizar(DT, jugador);
+    const otra = { posicion: new Vector3(1.5, 1.2, -0.5), mira: new Vector3(2, 1, -2) };
+    e.acercar(otra, FRACCION_LIBRE);
+    expect(e.estado).toBe('encuadrada');
+    expect(e.actualizar(DT, jugador).position.distanceTo(otra.posicion)).toBeLessThan(1e-6);
   });
 
   it('con movimiento reducido, corte directo al abrir y al cerrar', () => {
