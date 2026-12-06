@@ -106,9 +106,9 @@
     list-style: none;
   }
 
-  /* Los títulos sobran en la franja: las medidas y lo que pasó con la polea se leen solos. */
+  /* Los títulos sobran en la franja: las medidas y lo que pasó con el gancho se leen solos. */
   .dialogo-fondo-franja .respuesta:has(.reflector-lecturas) .respuesta-titulo,
-  .dialogo-fondo-franja .reflector-respuesta-polea .respuesta-titulo {
+  .dialogo-fondo-franja .reflector-respuesta-gancho .respuesta-titulo {
     display: none;
   }
 
@@ -117,19 +117,31 @@
     padding-left: 6px;
   }
 
-  .dialogo-fondo-franja .reflector-polea .control {
+  .dialogo-fondo-franja .reflector-gancho .control {
     flex-direction: row;
     align-items: center;
     gap: 6px;
   }
 
-  .dialogo-fondo-franja .reflector-polea .control-etiqueta {
+  /*
+   * «Altura del gancho: 3 m» se lee entero (correcciones del 5 dic, tarde): la regla de la
+   * etiquetadora que esconde las etiquetas en la franja no aplica aquí.
+   */
+  .dialogo-fondo-franja .reflector-gancho .control-etiqueta {
+    position: static;
     flex: 1 1 auto;
+    width: auto;
+    height: auto;
     min-width: 0;
+    overflow: visible;
+    clip-path: none;
+    color: var(--tema-claro);
+    font-weight: 600;
     line-height: 1.2;
+    white-space: normal;
   }
 
-  .dialogo-fondo-franja .reflector-polea .pasos-valor {
+  .dialogo-fondo-franja .reflector-gancho .pasos-valor {
     min-width: 2.75rem;
   }
 
@@ -142,4 +154,9 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* «Altura del gancho: 3 m»: los dos puntos solo se ven; el lector dice «Altura del gancho». */
+.reflector-gancho .control-etiqueta::after {
+  content: ':' / '';
 }

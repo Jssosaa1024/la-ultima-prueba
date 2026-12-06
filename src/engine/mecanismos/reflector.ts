@@ -6,7 +6,8 @@
  * - solo los postes de la etapa, con el que se desliza a su distancia del sensor;
  * - la sombra de cada poste en el piso, del largo que le toca con esa luz;
  * - un disco por sensor, que se enciende cuando la punta de la sombra lo toca;
- * - la sombra del marcador junto a la pared y, al soltar la polea, el gancho que sube.
+ * - la sombra del marcador junto a la cinta y, al tocar «Subir el gancho», el gancho que sube
+ *   por su riel hasta la altura elegida (correcciones del 5 dic, tarde).
  *
  * Los números salen de las mismas reglas del panel (`game/puzzles`). La escena es un
  * blockout: lo que no cabe en la cancha (una sombra de 16 m) se corta en la pared.
@@ -23,6 +24,7 @@ import { puzzleDeSala } from '../../content/puzzles';
 import { esEstadoReflector, lecturaPostes, sombraMarcador } from '../../game/puzzles';
 import { condiciones, etapa, mecanismo, resultado } from '../../signals/mecanismo';
 import { acercar, sinRayo } from './comunes';
+import { RIEL_GANCHO } from './gimnasio-piezas';
 import { PALETA } from './piezas-comunes';
 import { Piezas } from './piezas-por-codigo';
 import type { AnimacionSala } from './tipos';
@@ -37,10 +39,18 @@ export const RIEL_A_SENSORES = 2;
 const RETROCESO_MAX = 4.5;
 /** Las sombras no pasan de la pared sur. */
 const Z_PARED_SUR = 5.9;
-/** El marcador cuelga en la pared este; su sombra se dibuja al pie, desde este punto. */
-const MARCADOR = { x: 9.6, z: -2 } as const;
-/** El gancho de la polea descansa a esta altura y sube junto a la pared. */
-const GANCHO = { x: 9.75, z: -1.2, reposo: 0.4 } as const;
+/**
+ * El marcador cuelga en la pared este; su sombra nace al pie del riel (el 0 de la cinta) y va
+ * hacia el sur, junto a la cinta, sin taparla (correcciones del 5 dic, tarde).
+ */
+const MARCADOR = { x: 9.72, z: RIEL_GANCHO.z } as const;
+/**
+ * El gancho sube por el riel: su bloque amarillo queda a la altura elegida, frente a las marcas
+ * del riel. Va más grande que uno de verdad para que se vea desde el encuadre de la etapa.
+ */
+const GANCHO = { x: 9.82, z: RIEL_GANCHO.z, reposo: 0.4, escala: 2.5 } as const;
+/** El centro del bloque amarillo, en la geometría del gancho sin escalar. */
+const CENTRO_BLOQUE = 0.04;
 const ALTO_SOBRE_PISO = 0.012;
 
 const COLOR_SOMBRA = 0x2a2118;
@@ -148,19 +158,20 @@ export function animarReflector(raiz: Object3D): AnimacionSala {
     ];
   });
 
-  const sombraDelMarcador = nuevaSombra(0.5);
+  const sombraDelMarcador = nuevaSombra(0.45);
   sombraDelMarcador.position.set(MARCADOR.x, ALTO_SOBRE_PISO, MARCADOR.z);
   const gancho = sinRayo(
     new Mesh(geometriaGancho(), new MeshLambertMaterial({ vertexColors: true })),
   );
-  gancho.position.set(GANCHO.x, GANCHO.reposo, GANCHO.z);
+  gancho.scale.setScalar(GANCHO.escala);
+  gancho.position.set(GANCHO.x, alturaGancho(GANCHO.reposo), GANCHO.z);
   gancho.visible = false;
   raiz.add(gancho);
 
   let metaGiro = reflector.rotation.x;
   let metaMarcador = 0;
   let largoMarcador = 0;
-  let metaGancho: number = GANCHO.reposo;
+  let metaGancho: number = alturaGancho(GANCHO.reposo);
   let quieto = false;
   /** Hay una etapa en curso: el reflector alumbra y hay sombras. */
   let conLuz = false;
@@ -187,7 +198,7 @@ export function animarReflector(raiz: Object3D): AnimacionSala {
       // Con el sello ganado, el gancho se queda arriba, donde enganchó el marcador.
       gancho.visible = ultimo?.sello === true;
       const alto = ultimo?.sello ? poleaDe(ultimo.estado) : null;
-      metaGancho = alto ?? GANCHO.reposo;
+      metaGancho = alturaGancho(alto ?? GANCHO.reposo);
       return;
     }
 
@@ -218,7 +229,7 @@ export function animarReflector(raiz: Object3D): AnimacionSala {
     // El gancho solo existe en la etapa de la polea; sube al soltarla y se queda ahí.
     gancho.visible = datos.controles.polea !== null;
     const soltada = ultimo && ultimo.etapa === actual?.etapa ? poleaDe(ultimo.estado) : null;
-    metaGancho = soltada ?? GANCHO.reposo;
+    metaGancho = alturaGancho(soltada ?? GANCHO.reposo);
   });
 
   return {
@@ -261,7 +272,7 @@ export function animarReflector(raiz: Object3D): AnimacionSala {
     },
     get estado() {
       if (!quieto) return 'moviendo';
-      if (gancho.visible && metaGancho > GANCHO.reposo) return 'gancho-arriba';
+      if (gancho.visible && metaGancho > alturaGancho(GANCHO.reposo)) return 'gancho-arriba';
       return conLuz ? 'sombras' : 'sin-luz';
     },
     liberar() {
@@ -270,7 +281,12 @@ export function animarReflector(raiz: Object3D): AnimacionSala {
   };
 }
 
-/** La longitud de polea de unos ajustes que vienen de un signal sin tipo. */
+/** La `y` del gancho para que su bloque amarillo quede a `metros` del piso. */
+export function alturaGancho(metros: number): number {
+  return metros - CENTRO_BLOQUE * GANCHO.escala;
+}
+
+/** La altura del gancho (`polea`) de unos ajustes que vienen de un signal sin tipo. */
 function poleaDe(estado: unknown): number | null {
   if (typeof estado !== 'object' || estado === null) return null;
   const polea = (estado as { polea?: unknown }).polea;

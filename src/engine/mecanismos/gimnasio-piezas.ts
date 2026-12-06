@@ -252,9 +252,9 @@ function sensores(): Piezas {
     .barra([2.21, 0.02, 0], [2.7, 0.02, 0], 0.01, C.negro, 5);
 }
 
-/** La cinta métrica pegada al piso: 8 m con marcas cada 10 cm y el carrete al sur. */
+/** La cinta métrica pegada al piso: 9 m con marcas cada 10 cm, el 0 al norte y el carrete al sur. */
 function cinta(): Piezas {
-  const largo = 8;
+  const largo = CINTA.largo;
   const p = new Piezas().caja([0.22, 0.006, largo], C.amarillo, { pos: [0, 0.003, 0] });
   for (let i = 0; i <= largo * 10; i++) {
     const marca = i % 10 === 0 ? 0.14 : i % 5 === 0 ? 0.09 : 0.045;
@@ -306,11 +306,122 @@ function polea(): Piezas {
     });
 }
 
-/** Guías de la cuerda en la pared, hasta el marcador. */
-function guiasCuerda(p: Piezas): void {
-  for (const y of [3, 5, 7]) {
-    p.caja([0.05, 0.04, 0.04], C.metalOscuro, { pos: [9.975, y, -1.2], bisel: 0.008 });
-    p.toro(0.03, 0.007, C.cromo, { pos: [9.93, y, -1.2], lados: 10, tubo: 4 });
+/*
+ * El riel del gancho y la cinta (correcciones del 5 dic, tarde). Todo en una línea de la pared
+ * este, justo debajo del marcador: el gancho sube por un riel vertical, el sello cuelga del
+ * marcador a 8 m y la cinta del piso empieza en 0 al pie del riel. Mirado desde el oeste (el
+ * encuadre de la etapa 3), el riel y la cinta forman los dos catetos del triángulo de la sombra.
+ */
+/** El riel del gancho, contra la pared este, en la vertical del marcador (`salas.json`). */
+export const RIEL_GANCHO = { x: 9.93, z: -3.5, alto: 8.15 } as const;
+/** El sello cuelga del marcador a la altura del marcador en el puzzle (`exito.marcador`). */
+export const ALTURA_SELLO = 8;
+/**
+ * El riel lleva una marca cada medio metro y su número cada metro solo hasta aquí: más arriba,
+ * contar marcas daría la altura del marcador sin mirar la sombra.
+ */
+export const RIEL_NUMERADO_HASTA = 3;
+/** La cinta del piso: en x, desde el pie del riel (metro 0) hacia el sur (`s3-cinta-metrica`). */
+export const CINTA = { x: 9.3, z0: RIEL_GANCHO.z, largo: 9 } as const;
+/** La cara de la pared este, donde se pintan los números. */
+const X_PARED = 9.982;
+
+/** Los siete segmentos de cada dígito: arriba, arriba-der., abajo-der., abajo, abajo-izq., arriba-izq., medio. */
+const SEGMENTOS: readonly string[] = [
+  'abcdef',
+  'bc',
+  'abged',
+  'abgcd',
+  'fgbc',
+  'afgcd',
+  'afgecd',
+  'abc',
+  'abcdefg',
+  'abcdfg',
+];
+
+/**
+ * Un número de un dígito pintado en la pared este, de siete segmentos (cajas sin textura: no
+ * suma draw calls). Se lee desde el oeste: su derecha es +Z.
+ */
+function digito(
+  p: Piezas,
+  n: number,
+  y: number,
+  z: number,
+  alto: number,
+  color: string,
+  x: number = X_PARED,
+): void {
+  const w = alto * 0.58;
+  const t = alto * 0.15;
+  const medio = alto / 4;
+  const pos: Record<string, readonly [number, number, number, number]> = {
+    // [y, z, alto del segmento, ancho del segmento]
+    a: [alto / 2 - t / 2, 0, t, w],
+    d: [-alto / 2 + t / 2, 0, t, w],
+    g: [0, 0, t, w],
+    f: [medio, -w / 2 + t / 2, alto / 2, t],
+    b: [medio, w / 2 - t / 2, alto / 2, t],
+    e: [-medio, -w / 2 + t / 2, alto / 2, t],
+    c: [-medio, w / 2 - t / 2, alto / 2, t],
+  };
+  for (const s of SEGMENTOS[n] ?? '') {
+    const seg = pos[s];
+    if (seg) p.caja([0.006, seg[2], seg[3]], color, { pos: [x, y + seg[0], z + seg[1]] });
+  }
+}
+
+/** El riel del gancho: canal oscuro, marcas y números abajo, la cuerda y su polea arriba. */
+function rielGancho(p: Piezas): void {
+  const { x, z, alto } = RIEL_GANCHO;
+  p.caja([0.07, alto, 0.16], C.metalOscuro, { pos: [x + 0.02, alto / 2, z], bisel: 0.01 });
+  for (const s of [1, -1]) {
+    p.caja([0.02, alto, 0.025], C.cromo, { pos: [x - 0.025, alto / 2, z + s * 0.065] });
+  }
+  // La cuerda por dentro del riel y la roldana de arriba, bajo el marcador.
+  p.caja([0.012, alto - 0.3, 0.012], C.cuerda, { pos: [x - 0.03, alto / 2, z] });
+  p.cilindro(0.07, 0.04, C.cromo, { pos: [x - 0.04, alto - 0.12, z], giro: [0, 0, 90], lados: 12 });
+  // De la polea al pie del riel.
+  p.barra([9.86, 0.95, -4.2], [x - 0.03, 0.15, z], 0.008, C.cuerda, 5);
+  // La regla del riel: placa oscura a su izquierda con una marca cada medio metro y un número
+  // cada metro, hasta `RIEL_NUMERADO_HASTA`.
+  const zRegla = z - 0.3;
+  const tope = RIEL_NUMERADO_HASTA + 0.3;
+  p.caja([0.012, tope, 0.36], C.negro, { pos: [X_PARED - 0.004, tope / 2, zRegla] });
+  for (let i = 1; i <= RIEL_NUMERADO_HASTA * 2; i++) {
+    const y = i / 2;
+    const entero = i % 2 === 0;
+    p.caja([0.01, entero ? 0.04 : 0.025, entero ? 0.3 : 0.16], C.blanco, {
+      pos: [x - 0.04, y, z],
+    });
+    if (entero) digito(p, y, y, zRegla, 0.3, C.blanco, X_PARED - 0.014);
+  }
+}
+
+/** El sello del marcador: un disco dorado con su cinta roja, colgado bajo el marcador. */
+function sello(p: Piezas): void {
+  const { x, z } = RIEL_GANCHO;
+  const y = ALTURA_SELLO;
+  p.barra([x + 0.02, y + 0.2, z], [x + 0.02, y + 0.12, z], 0.01, C.cromo, 5);
+  p.cilindro(0.17, 0.03, C.laton, {
+    pos: [x + 0.01, y, z],
+    giro: [0, 0, 90],
+    bisel: 0.008,
+    lados: 18,
+  });
+  p.cilindro(0.11, 0.034, C.latonOscuro, { pos: [x + 0.01, y, z], giro: [0, 0, 90], lados: 14 });
+  p.caja([0.02, 0.2, 0.05], C.rojo, { pos: [x + 0.02, y - 0.2, z - 0.05], giro: [12, 0, 0] });
+  p.caja([0.02, 0.2, 0.05], C.rojo, { pos: [x + 0.02, y - 0.2, z + 0.05], giro: [-12, 0, 0] });
+}
+
+/** Los metros de la cinta, pintados en el zócalo justo encima de ella: el 0 al pie del riel. */
+function metrosCinta(p: Piezas): void {
+  for (let m = 0; m <= CINTA.largo; m++) {
+    const z = CINTA.z0 + m;
+    // El 0 va corrido a la derecha del riel, que lo taparía.
+    digito(p, m, 0.5, m === 0 ? z + 0.2 : z, 0.3, C.blanco);
+    p.caja([0.006, 0.18, 0.025], C.blanco, { pos: [X_PARED, 0.09, z] });
   }
 }
 
@@ -458,7 +569,9 @@ export function pulirGimnasio(raiz: Object3D): void {
   const fijas = new Piezas();
   gradas(fijas);
   baseReflector(fijas);
-  guiasCuerda(fijas);
+  rielGancho(fijas);
+  sello(fijas);
+  metrosCinta(fijas);
   tablero(fijas);
   aro(fijas);
   colchonetas(fijas);

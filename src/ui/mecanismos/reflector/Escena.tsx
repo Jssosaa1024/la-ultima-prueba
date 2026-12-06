@@ -112,7 +112,10 @@ export default function Escena({ filas, marcador, largo }: Props) {
             y2={pisoCinta - PARED_VISIBLE * escala}
           />
           <text class="reflector-rotulo" x={x(0) + 8} y={pisoCinta - PARED_VISIBLE * escala + 10}>
-            ↑ marcador
+            ↑ riel del gancho, hasta el marcador
+          </text>
+          <text class="reflector-rotulo" x={x(0) + 8} y={pisoCinta - 8}>
+            0 m: debajo del marcador
           </text>
           <line
             class="reflector-sombra"

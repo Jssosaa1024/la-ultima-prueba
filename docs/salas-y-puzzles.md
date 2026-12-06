@@ -172,15 +172,15 @@ En la etapa 3, la única pareja de rodillos que da $3.000 es −50 % con +50 % (
 | --- | --- | --- | --- |
 | Presentar | Poste de 2 m con un sensor a 2 m de su base. | Reflector a 45° | A 45° la sombra mide lo mismo que el poste. |
 | Torcer | Poste de 1 m con un sensor a 2 m de su base, y poste de 3 m que debe tocar con su sombra un segundo sensor, con la misma luz. | Reflector a 27°; el poste de 3 m va a 6 m del segundo sensor | Si el poste pequeño da una sombra del doble de su altura, el grande también: las sombras son proporcionales. |
-| Dominar | Bajar el sello del marcador con la polea de la pared, que se gradúa en metros. La sombra del marcador cae en una cinta métrica pintada en el piso. | El marcador está a 8 m. Con el reflector a 45° la sombra marca 8 m; con 53°, el poste de 2 m da 1,5 m y el marcador 6 m. | Una sombra medible y un poste conocido bastan para medir lo inalcanzable. Quien recuerda la etapa 1 pone 45° y lee la altura directamente. |
+| Dominar | Subir el gancho hasta el sello del marcador. El gancho sube por un riel vertical justo debajo del marcador, numerado en metros solo hasta 3 m, y el control dice «Altura del gancho: 3 m». La sombra del marcador cae en una cinta métrica pintada en el piso, que empieza en 0 m justo debajo del marcador. | El marcador está a 8 m. Con el reflector a 45° la sombra marca 8 m; con 53°, el poste de 2 m da 1,5 m y el marcador 6 m. | Una sombra medible y un poste conocido bastan para medir lo inalcanzable. Quien recuerda la etapa 1 pone 45° y lee la altura directamente. |
 
 Si la polea se suelta con una longitud corta, el gancho queda colgando lejos del marcador; si es demasiado larga, choca con el piso. Cualquiera de las dos respuestas da información para el siguiente intento.
 
-**Pistas:** 1) «Mueve el reflector y mira las sombras de dos postes a la vez.» 2) «Con la misma luz, ¿cuántas veces cabe la altura de un poste en su sombra? ¿Y la del otro?» 3) «Recuerda qué pasaba a 45°.»
+**Pistas:** 1) «Mueve el reflector y compara cada sombra con la altura de lo que la proyecta.» 2) «Con la misma luz, ¿cuántas veces cabe la altura de un poste en su sombra? ¿Y la del otro poste, o la del marcador?» 3) «Recuerda qué pasaba a 45°.»
 
 **Al resolver, el cuaderno escribe:** «Con el mismo ángulo, altura ÷ sombra es siempre igual: son triángulos semejantes. A esa razón se le llama tangente del ángulo. Ya la usaste: tan 45° = 1.» El cuaderno guarda también una tabla con las razones que el jugador vio en cada muesca.
 
-**Cooperativo:** A mueve los postes; B maneja el reflector; C lee la cinta métrica del piso y los sensores; D suelta la polea.
+**Cooperativo:** A mueve los postes; B maneja el reflector; C lee la cinta métrica del piso y los sensores; D sube el gancho.
 
 **Secretos:** la planilla del torneo de profes firmada por Julián («no sé ni prender el parlante») en la banca. La **grabación 2** está en el único balón del carro que no rebota.
 

@@ -413,7 +413,7 @@ async function ponerReflector(
     );
   }
   if (solucion.polea !== null && inicial.polea !== null) {
-    await ponerPasos(panel, 'Cuerda de la polea', inicial.polea, solucion.polea);
+    await ponerPasos(panel, 'Altura del gancho', inicial.polea, solucion.polea);
   }
 }
 

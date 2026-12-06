@@ -81,15 +81,19 @@ export const VISTAS: Partial<Record<Lugar, readonly VistaDeMaquina[]>> = {
       rumbo: 40,
       elevacion: 32,
     })),
-    // El marcador allá arriba, su sombra en el piso junto a la pared, la polea y el gancho.
+    // El marcador con su sello, el riel del gancho entero debajo y la cinta del piso con su
+    // sombra, mirados de frente desde el oeste: el riel y la cinta son los dos catetos del
+    // triángulo de la sombra (correcciones del 5 dic, tarde).
     {
-      piezas: ['s3-polea', 's3-marcador'],
+      piezas: ['s3-polea', 's3-marcador', 's3-cinta-metrica'],
       puntos: [
-        [9.6, 0, -3.5],
-        [9.6, 0, 0],
+        [9.9, 0, -3.5],
+        [9.9, 0, 5.5],
+        // Aire sobre el marcador, que no quede debajo de los botones de arriba.
+        [9.9, 10.6, -3.5],
       ],
-      rumbo: -80,
-      elevacion: 18,
+      rumbo: -90,
+      elevacion: 8,
     },
   ],
   's4-biblioteca': [{ piezas: ['s4-carritos'], rumbo: 0, elevacion: 30 }],

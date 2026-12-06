@@ -68,7 +68,7 @@ const MAQUINAS: readonly Maquina[] = [
     usar: /Usar.*Postes de voleibol/,
     punto: [2, 1.3, -1],
     partida: { etapas: 2 },
-    accionar: 'Soltar la polea',
+    accionar: 'Subir el gancho',
     acercarse: (page, caja) => caminarHasta(page, caja, true, (_x, z) => z <= -0.55),
   },
   {
