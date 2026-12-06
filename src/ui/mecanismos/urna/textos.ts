@@ -1,6 +1,5 @@
 import type { EstadoDe, ExitoDe } from '../../../content/esquema';
 import { parejas } from '../../../game/puzzles';
-import type { ResultadoSimulacion } from './simulador';
 
 /**
  * Textos del panel de la urna (T70). Puros, para probarlos. La máquina nunca dice
@@ -20,12 +19,6 @@ export function textoUrna(estado: Estado): string {
   if (azules > 0) partes.push(plural(azules, 'ficha azul', 'fichas azules'));
   if (amarillas > 0) partes.push(plural(amarillas, 'ficha amarilla', 'fichas amarillas'));
   return `En la urna hay ${partes.join(' y ')}.`;
-}
-
-/** Lo que dice el simulador después de sus 100 extracciones. */
-export function textoSimulacion(r: ResultadoSimulacion | null): string {
-  if (!r) return 'Con menos de dos fichas, la mano no puede sacar una pareja.';
-  return `De ${r.veces} veces, ${r.iguales} salieron del mismo color (ganas tú) y ${r.distintas} de distinto color (gana La Voz).`;
 }
 
 /**

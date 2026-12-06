@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Pasos, Respuesta } from '../marco/Controles';
 import type { PropsPanel } from '../marco/tipos';
-import { listaDeParejas, simular, type Pareja, type ResultadoSimulacion } from './simulador';
-import { textoRespuesta, textoSimulacion, textoUrna } from './textos';
+import { listaDeParejas, type Pareja } from './parejas';
+import { textoRespuesta, textoUrna } from './textos';
 import './urna.css';
 
 /**
@@ -10,9 +10,10 @@ import './urna.css';
  * La Voz saca dos sin devolver y, si son del mismo color, gana el jugador. Cada etapa pide
  * una urna distinta en la placa de la caja fuerte.
  *
- * Dos herramientas para mirar lo que pasa, que no cuentan como intento: el simulador de 100
- * extracciones y «ver parejas». La manija de la caja fuerte (el botón de accionar, que pone
- * el marco) es lo único que confirma la etapa.
+ * Una herramienta para mirar lo que pasa, que no cuenta como intento: «ver parejas». La manija
+ * de la caja fuerte (el botón de accionar, que pone el marco) es lo único que confirma la etapa.
+ * El simulador de 100 extracciones se quitó en las correcciones del 5 dic (tarde): confundía al
+ * estudiante.
  *
  * Las azules son redondas y las amarillas cuadradas: no se distinguen solo por el color.
  */
@@ -26,11 +27,8 @@ export default function PanelUrna({
 }: PropsPanel<'urna'>) {
   const { azules, amarillas } = estado;
   const max = etapa.controles.max_por_color;
-  const [simulacion, setSimulacion] = useState<ResultadoSimulacion | null | undefined>(undefined);
   const [verParejas, setVerParejas] = useState(false);
 
-  // Lo que dijo el simulador vale solo para la urna con la que se hizo.
-  useEffect(() => setSimulacion(undefined), [azules, amarillas]);
   // Cada etapa empieza con los dispensadores a la vista (en la franja, las parejas los tapan).
   useEffect(() => setVerParejas(false), [numero]);
 
@@ -74,14 +72,6 @@ export default function PanelUrna({
         <button
           type="button"
           class="boton boton-secundario"
-          aria-label="Simular 100 extracciones"
-          onClick={() => setSimulacion(simular(azules, amarillas))}
-        >
-          Simular 100<span class="urna-largo"> extracciones</span>
-        </button>
-        <button
-          type="button"
-          class="boton boton-secundario"
           aria-expanded={verParejas}
           onClick={() => setVerParejas((v) => !v)}
         >
@@ -89,11 +79,6 @@ export default function PanelUrna({
         </button>
       </div>
 
-      {simulacion !== undefined && (
-        <Respuesta titulo="Simulador">
-          <p>{textoSimulacion(simulacion)}</p>
-        </Respuesta>
-      )}
       {verParejas && <Parejas azules={azules} amarillas={amarillas} />}
 
       {resultado && (

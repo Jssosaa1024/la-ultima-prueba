@@ -1668,12 +1668,10 @@
       },
       {
         "id": "s5-simulador",
-        "nombre": "Simulador",
         "forma": "caja",
         "tam": [0.3, 0.2, 0.2],
         "pos": [-1.15, 0.75, -0.5],
         "color": "#7f8c8d",
-        "accion": "usar",
         "modelo": "simulador"
       },
       {

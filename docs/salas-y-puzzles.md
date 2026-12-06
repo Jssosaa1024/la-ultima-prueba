@@ -220,26 +220,25 @@ La solución de la etapa 3 es única (salvo el orden de los días), lo que se ve
 
 **Espacio:** oficina de 6 × 5 m. Sobre la mesa de juntas, una urna transparente y dos dispensadores: círculos azules y triángulos amarillos (forma y color, para que el color nunca sea el único dato). La caja fuerte tiene una placa: «Saco dos fichas sin devolver. Si son del mismo color, ganas tú; si son distintas, gano yo. Ábrela con un juego justo.» El computador muestra la cuenta regresiva del archivo.
 
-**La mecánica:** llenas la urna con las fichas que quieras. Dos herramientas responden al instante:
+**La mecánica:** llenas la urna con las fichas que quieras. Una herramienta responde al instante:
 
-- **El simulador:** una palanca hace que una mano mecánica saque dos fichas 100 veces muy rápido y anota en un contador cuántas veces salió «mismo color» y cuántas «distinto». Muestra la tendencia, nunca el valor exacto.
 - **Ver parejas:** un botón dibuja una línea entre cada par de fichas de la urna. Las líneas entre fichas del mismo color se pintan de un tono y las mixtas de otro. Contar líneas es contar casos posibles.
 
-La caja verifica la composición exacta, no el resultado del simulador, así que el azar no decide nada.
+La caja verifica la composición exacta, así que el azar no decide nada. (Correcciones del 5 dic, tarde: el simulador de 100 extracciones se quitó porque confundía al estudiante. El televisor viejo de la rectoría queda como ambiente.)
 
 | Etapa | Pedido de la placa | Solución | El «ajá» |
 | --- | --- | --- | --- |
-| Presentar | «Con 3 fichas, que ganes siempre.» | 3 fichas del mismo color | Es fácil a propósito: sirve para aprender el simulador (100 de 100) y ver que con 3 fichas hay 3 parejas. |
-| Torcer | «Con 4 fichas, un juego justo.» | 3 azules y 1 amarilla (o al revés): 3 parejas iguales y 3 distintas de 6 | Casi todos prueban 2 + 2 primero, y el simulador muestra que «mismo color» sale cerca de 33 de 100. Las líneas lo explican: solo 2 de 6 parejas son iguales. |
+| Presentar | «Con 3 fichas, que ganes siempre.» | 3 fichas del mismo color | Es fácil a propósito: con 3 fichas del mismo color, las 3 parejas son iguales. |
+| Torcer | «Con 4 fichas, un juego justo.» | 3 azules y 1 amarilla (o al revés): 3 parejas iguales y 3 distintas de 6 | Casi todos prueban 2 + 2 primero, y la caja muestra que La Voz gana más veces. Las líneas lo explican: solo 2 de 6 parejas son iguales. |
 | Dominar | «Con 9 fichas, un juego justo.» | 6 y 3: 15 + 3 = 18 parejas iguales de 36 | Ya no se puede adivinar: hay que contar o razonar. Las otras divisiones (5 y 4, 7 y 2) no son justas. |
 
 **Reto extra (opcional):** «Con 16 fichas.» La respuesta es 10 y 6. Quien ve el patrón (4 = 2², 9 = 3², 16 = 4², y la diferencia es 2, 3, 4) recibe una línea extra de La Voz en los créditos.
 
-**Pistas:** 1) «Usa el simulador. ¿Qué sale más, mismo color o distinto?» 2) «Toca ‘ver parejas’. Cada línea es una forma de sacar dos fichas.» 3) «Con 4 fichas hay 6 parejas. Un juego justo necesita 3 del mismo color.»
+**Pistas:** 1) «Si la primera ficha que sale es azul, ¿qué fichas quedan en la urna para la segunda?» 2) «Toca ‘ver parejas’. Cada línea es una forma de sacar dos fichas.» 3) «Con 4 fichas hay 6 parejas. Un juego justo necesita 3 del mismo color.»
 
 **Al resolver, el cuaderno escribe:** «Sin devolver, la segunda ficha depende de la primera. Con 3 azules y 1 amarilla: P(dos azules) = 3/4 × 2/3 = 1/2. Contar parejas y multiplicar probabilidades dan lo mismo.»
 
-**Cooperativo:** A llena la urna; B maneja el simulador; C activa «ver parejas» y cuenta las líneas; D gira la manija de la caja cuando todos confirman.
+**Cooperativo:** A llena la urna; B mira la urna (la mano saca dos fichas sin devolver la primera); C activa «ver parejas» y cuenta las líneas; D gira la manija de la caja cuando todos confirman.
 
 **Secretos:** la carta de jubilación de Tobías Rincón en el escritorio. Con la caja abierta, el computador ofrece «Salir» y «Restaurar archivo (requiere 3 grabaciones)», que se eligen en la portería.
 

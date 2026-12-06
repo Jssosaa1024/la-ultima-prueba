@@ -629,8 +629,9 @@ test('la urna se resuelve en tres etapas desde su panel y da el quinto sello (T7
   for (let i = 0; i < 3; i++) await masAzul.click();
   // En la escena 3D, a la izquierda del panel, la urna ya tiene las mismas fichas.
   await expect(canvas).toHaveAttribute('data-maquina', '3,0');
-  await panel.getByRole('button', { name: 'Simular 100 extracciones' }).click();
-  await expect(panel).toContainText('De 100 veces, 100 salieron del mismo color');
+  // Correcciones del 5 dic (tarde): ya no hay simulador; «Ver parejas» se queda.
+  await expect(panel.getByRole('button', { name: /Simular/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Ver parejas' })).toBeVisible();
   await manija.click();
   await expect(panel).toContainText('la caja fuerte se abrió');
   await panel.getByRole('button', { name: 'Seguir' }).click();
