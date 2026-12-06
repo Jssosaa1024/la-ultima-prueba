@@ -16,8 +16,8 @@ import { conectarOrbita } from '../input/orbita';
 import { conectarTactil } from '../input/tactil';
 import { ajustes } from '../signals/ajustes';
 import { joystick, punteroBloqueado } from '../signals/controles';
-import { controlesActivos, enfocado, franja, panel } from '../signals/interfaz';
-import { etapa as etapaActual } from '../signals/mecanismo';
+import { controlesActivos, enfocado, franja, panel, resultadoVisto } from '../signals/interfaz';
+import { etapa as etapaActual, resultado as resultadoMaquina } from '../signals/mecanismo';
 import {
   camaraGirada,
   encuadre as encuadreActual,
@@ -47,11 +47,13 @@ import { aplicarACamara, girar } from './jugador/camara';
 import {
   cajasDe,
   crearEncuadre,
+  etapaEncuadrada,
   FRACCION_LIBRE,
   limitesDeSala,
   poseDeVista,
   vistaDeMaquina,
 } from './jugador/encuadre';
+import type { VistaDeMaquina } from './jugador/encuadre';
 import type { Orientacion } from './jugador/camara';
 import { moverConColision } from './jugador/colision';
 import { desplazamiento } from './jugador/movimiento';
@@ -494,22 +496,34 @@ export function iniciarMotor(canvas: HTMLCanvasElement): () => void {
   // mismo detrás del aviso de girar el teléfono (T41b).
   // El panel de una máquina abierto: la cámara se acerca a ella y la deja en la parte de la
   // pantalla que el panel no tapa; al cerrarlo, vuelve a donde estaba. Lo que se encuadra, y
-  // desde dónde, depende de la etapa en curso (correcciones del 5 dic).
+  // desde dónde, depende de la etapa que muestra el panel (correcciones del 5 dic). Al pasar a
+  // la siguiente con «Seguir», sin cerrar el panel, la cámara va de una vez a lo que pide mirar
+  // la nueva (5 dic, tarde).
+  let vistaEncuadrada: VistaDeMaquina | null = null;
   const dejarDeSeguirEncuadre = effect(() => {
     const abierto = panel.value === 'mecanismo';
+    // Se leen siempre, para que el efecto corra otra vez cuando cambien.
+    const enCurso = etapaActual.value;
+    const respuesta = resultadoMaquina.value;
+    const visto = resultadoVisto.value;
     const raiz = cargador.actual?.raiz;
     const lugar = mostrada;
-    // La etapa en curso de esta sala; con la sala ya resuelta, `null` (se ve la última).
-    const enCurso = etapaActual.peek();
+    // Con la sala ya resuelta, `null`: se ve la última vista.
     const vista =
       abierto && lugar
-        ? vistaDeMaquina(lugar, enCurso?.sala === lugar ? enCurso.etapa : null)
+        ? vistaDeMaquina(lugar, etapaEncuadrada(lugar, enCurso, respuesta, visto))
         : null;
     const cajas = vista && raiz ? cajasDe(raiz, vista.piezas, vista.puntos) : null;
     if (!cajas || !lugar || !vista) {
+      vistaEncuadrada = null;
       encuadre.volver();
       return;
     }
+    // La etapa cambió pero se mira lo mismo (la etiquetadora, la urna): la cámara se queda como
+    // la dejó el jugador.
+    const sigue = vista === vistaEncuadrada;
+    vistaEncuadrada = vista;
+    if (sigue && encuadre.estado !== 'libre' && encuadre.estado !== 'volviendo') return;
     // La parte del ancho que no tapa el panel en franja (sesión C). Si el panel aún no la midió,
     // los dos tercios izquierdos.
     const derecha = franja.peek().derecha;
