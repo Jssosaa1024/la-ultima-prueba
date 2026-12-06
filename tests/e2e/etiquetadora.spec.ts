@@ -32,10 +32,11 @@ test('las tres etapas de la etiquetadora dan el sello de la sala 1', async ({ pa
   // Etapa 1 · Jugo: de $2.000 a $1.600 con el rodillo de −20 %.
   await expect(panel).toContainText('Sala 1 · Etapa 1 de 3');
   await expect(panel).toContainText('Etiqueta del jugo');
-  // En la franja del celular las ranuras no se dibujan (se ven los rodillos puestos).
-  await expect(
-    panel.getByRole('list', { name: 'Ranuras de la máquina', includeHidden: true }),
-  ).toContainText('vacía');
+  // Correcciones del 5 dic (tarde): las ranuras se ven también en la franja y dicen su orden.
+  const orden = panel.getByRole('list', { name: 'Orden de los rodillos en la máquina' });
+  await expect(orden).toBeVisible();
+  await expect(orden.getByRole('listitem').nth(0)).toHaveText(/1\.er rodillo\s*sin poner/);
+  await expect(orden.getByRole('listitem').nth(1)).toHaveText(/2\.º rodillo\s*sin poner/);
   await rodillo(panel, '−20 %').click();
   await expect(rodillo(panel, '−20 %')).toHaveAttribute('aria-pressed', 'true');
   await palanca.click();
@@ -89,14 +90,25 @@ test('en la etapa 3 el orden de los rodillos no cambia el precio', async ({ page
   const conDedo = info.project.use.hasTouch === true;
   const panel = await abrirEtiquetadora(page, conDedo, 2);
   await expect(panel).toContainText('Sala 1 · Etapa 3 de 3');
-  // En la franja las ranuras no se dibujan: se leen igual.
-  const ranuras = panel.getByRole('listitem', { includeHidden: true });
+  // Correcciones del 5 dic (tarde): el orden se ve en el panel, también en la franja.
+  const ranuras = panel
+    .getByRole('list', { name: 'Orden de los rodillos en la máquina' })
+    .getByRole('listitem');
 
   // Primero +50 % y después −50 %: las ranuras guardan el orden.
   await rodillo(panel, '+50 %').click();
   await rodillo(panel, '−50 %').click();
-  await expect(ranuras.nth(0)).toContainText('+50 %');
-  await expect(ranuras.nth(1)).toContainText('−50 %');
+  await expect(ranuras.nth(0)).toBeVisible();
+  await expect(ranuras.nth(0)).toHaveText(/1\.er rodillo\s*\+50 %/);
+  await expect(ranuras.nth(1)).toHaveText(/2\.º rodillo\s*−50 %/);
+  // Al quitar el primero, el otro pasa a ser el 1.er rodillo.
+  await rodillo(panel, '+50 %').click();
+  await expect(ranuras.nth(0)).toHaveText(/1\.er rodillo\s*−50 %/);
+  await expect(ranuras.nth(1)).toHaveText(/2\.º rodillo\s*sin poner/);
+  await rodillo(panel, '−50 %').click();
+  await rodillo(panel, '+50 %').click();
+  await rodillo(panel, '−50 %').click();
+  await expect(ranuras.nth(0)).toHaveText(/1\.er rodillo\s*\+50 %/);
   await panel.getByRole('button', { name: 'Bajar la palanca' }).click();
   await expect(panel.locator('.respuesta')).toContainText(
     'Con los rodillos +50 % y −50 %, la etiqueta pasó de $4.000 a $3.000',

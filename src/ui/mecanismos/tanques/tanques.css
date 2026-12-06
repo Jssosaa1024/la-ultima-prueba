@@ -186,10 +186,28 @@
     display: none;
   }
 
-  .dialogo-fondo-franja .tanques-boton-grafica {
+  /*
+   * Correcciones del 5 dic (tarde): el botón siempre se ve. Antes iba al final de la columna y,
+   * cuando la respuesta salía arriba, quedaba debajo del pie, fuera de la vista: había que
+   * desplazar para encontrarlo. Ahora, si la columna no cabe, se queda pegado abajo, con el
+   * fondo del panel para que el texto que pasa por detrás no se lea a través (`.boton` sube la
+   * especificidad por encima del fondo translúcido del tema).
+   */
+  .dialogo-fondo-franja .boton.tanques-boton-grafica {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
     flex: none;
+    order: 1;
     margin: 6px 0 0;
+    background: linear-gradient(rgb(0 0 0 / 30%), rgb(0 0 0 / 30%)), var(--tema-noche-2);
+    box-shadow: 0 0 0 6px var(--tema-noche-2);
+  }
+
+  /* Lo que llega con el foco o el teclado no queda detrás del botón pegado abajo. */
+  .dialogo-fondo-franja .dialogo-cuerpo:has(.tanques-boton-grafica) {
+    scroll-padding-bottom: 60px;
   }
 
   /* La gráfica abierta ocupa la columna: se esconden la situación, la perilla y la respuesta. */

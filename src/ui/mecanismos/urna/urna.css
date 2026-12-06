@@ -79,7 +79,7 @@
 
 /*
  * Panel en franja (correcciones del 25 nov): las fichas se ven en la urna 3D. Los dos
- * dispensadores van lado a lado y las herramientas, en una fila; con las parejas a la vista,
+ * dispensadores van lado a lado y debajo, «ver parejas»; con las parejas a la vista,
  * los dispensadores se esconden para dejarles el espacio.
  */
 .urna-dispensadores {
@@ -120,10 +120,6 @@
   .dialogo-fondo-franja .urna-herramientas .boton {
     flex: 1 1 0;
     padding: 0 6px;
-  }
-
-  .dialogo-fondo-franja .urna-largo {
-    display: none;
   }
 
   .dialogo-fondo-franja .parejas {
