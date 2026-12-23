@@ -128,6 +128,14 @@ export default function PanelTanques({
     return () => cancelAnimationFrame(cuadro);
   }, [fase]);
 
+  // Al volver a entrar a la estación con lo que pasó ya en la columna, también (correcciones
+  // del 23 dic): la columna abría arriba y, en 740×360, el botón pegado tapaba la perilla.
+  useEffect(() => {
+    if (!resultado) return;
+    const cuadro = requestAnimationFrame(() => mostrarAbajo(boton.current, respuesta.current));
+    return () => cancelAnimationFrame(cuadro);
+  }, []);
+
   // Lo que hay en los tanques: durante la corrida, los ajustes con los que arrancó.
   const enTanques = corrida?.estado ?? estado;
   const s = corrida ? segundo : 0;

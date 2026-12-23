@@ -317,7 +317,13 @@ export default function PanelMecanismo() {
           </p>
         )}
         {enGrupo && !resuelta && <EstadoGrupo soyD={soyD} />}
-        <div class={`mecanismo-maquina${resuelta ? ' mecanismo-maquina-quieta' : ''}`}>
+        {/* Al resolver, la máquina ya se ve en 3D y en la franja su panel se esconde. Los
+            tanques no (correcciones del 23 dic, sesión C): el intento que acierta también se
+            corre, y la columna quedaba solo con el enunciado, sin perilla, sin gráfica y sin
+            lo que pasó. */}
+        <div
+          class={`mecanismo-maquina${resuelta && !porEstaciones ? ' mecanismo-maquina-quieta' : ''}`}
+        >
           <Panel {...props} />
         </div>
         {!enGrupo && !resuelta && regla.tipo === 'reposo' && (
